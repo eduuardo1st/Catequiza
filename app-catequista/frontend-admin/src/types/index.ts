@@ -38,9 +38,9 @@ export interface AulaHistorico {
 export interface Catequizando {
   matricula: number;
   nome: string;
-  cpf: string;
-  telefone?: string;
-  email?: string;
+  cpf?: string | null;
+  telefone?: string | null;
+  email?: string | null;
   statusMatricula?: 'ATIVA' | 'TRANCADA' | 'TRANSFERIDA';
   presencaNaAula?: boolean;
   origemPresenca?: 'PIN' | 'MANUAL' | 'NENHUMA';

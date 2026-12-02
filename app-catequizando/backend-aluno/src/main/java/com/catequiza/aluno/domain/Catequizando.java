@@ -16,7 +16,7 @@ public class Catequizando {
     @Column(name = "matricula")
     private Long matricula;
 
-    @Column(name = "cpf", nullable = false, unique = true)
+    @Column(name = "cpf", unique = true)
     private String cpf;
 
     @Column(name = "nome", nullable = false)

@@ -217,7 +217,9 @@ async function carregarChamadasCompletas(
 
   const reconstruidas: DadosDetalhamentoChamada[] = [];
   const alunoPorCpf = new Map<string, DadosDetalhamentoCatequizando>();
-  catequizandos.forEach((c) => alunoPorCpf.set(c.cpf, c));
+  catequizandos.forEach((c) => {
+    if (c.cpf) alunoPorCpf.set(c.cpf, c);
+  });
 
   aulas.forEach((aula) => {
     const seedPin = SEED_CHAMADAS_POR_PIN_CPF[aula.pin];

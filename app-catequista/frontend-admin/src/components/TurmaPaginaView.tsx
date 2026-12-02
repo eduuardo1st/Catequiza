@@ -453,7 +453,7 @@ export const TurmaPaginaView: React.FC<TurmaPaginaViewProps> = ({
                           )}
                         </div>
                         <div className="text-xs text-carmel-600 mt-0.5 tabular-nums">
-                          Matrícula #{aluno.matricula} • CPF {aluno.cpf} • Faltas no ano:{' '}
+                          Matrícula #{aluno.matricula}{aluno.cpf ? ` • CPF ${aluno.cpf}` : ''} • Faltas no ano:{' '}
                           <strong
                             className={
                               aluno.totalFaltas >= 5

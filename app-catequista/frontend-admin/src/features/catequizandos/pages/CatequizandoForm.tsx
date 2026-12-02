@@ -26,7 +26,7 @@ export const CatequizandoForm: React.FC = () => {
         .obterPorMatricula(Number(matricula))
         .then((dados) => {
           setNome(dados.nome);
-          setCpf(dados.cpf);
+          setCpf(dados.cpf || '');
           setTelefone(dados.telefone || '');
           setEmail(dados.email || '');
         })
@@ -49,11 +49,6 @@ export const CatequizandoForm: React.FC = () => {
       return;
     }
 
-    if (!isEdicao && !cpf.trim()) {
-      setErro('O campo CPF é obrigatório no cadastro.');
-      return;
-    }
-
     setIsSubmitting(true);
     try {
       if (isEdicao && matricula) {
@@ -67,7 +62,7 @@ export const CatequizandoForm: React.FC = () => {
       } else {
         await catequizandoService.cadastrar({
           nome: nome.trim(),
-          cpf: cpf.trim(),
+          cpf: cpf.trim() || undefined,
           telefone: telefone.trim(),
           email: email.trim(),
         });
@@ -150,10 +145,9 @@ export const CatequizandoForm: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-carmel-800 mb-1.5">CPF *</label>
+            <label className="block text-xs font-semibold text-carmel-800 mb-1.5">CPF (opcional)</label>
             <input
               type="text"
-              required={!isEdicao}
               disabled={isEdicao}
               value={cpf}
               onChange={(e) => setCpf(e.target.value)}

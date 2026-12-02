@@ -38,7 +38,7 @@ export const TurmaAlunosTab: React.FC<TurmaAlunosTabProps> = ({ alunos, turmaNom
       const matchBusca =
         !query ||
         aluno.nome.toLowerCase().includes(query) ||
-        aluno.cpf.includes(query) ||
+        (aluno.cpf && aluno.cpf.includes(query)) ||
         aluno.matricula.toString().includes(query) ||
         (aluno.email && aluno.email.toLowerCase().includes(query)) ||
         (aluno.telefone && aluno.telefone.includes(query));
@@ -210,7 +210,7 @@ export const TurmaAlunosTab: React.FC<TurmaAlunosTabProps> = ({ alunos, turmaNom
                       </td>
 
                       <td className="px-4 py-3.5 whitespace-nowrap tabular-nums">
-                        <div className="font-mono text-xs text-carmel-800">{aluno.cpf}</div>
+                        <div className="font-mono text-xs text-carmel-800">{aluno.cpf || '—'}</div>
                         <div className="text-[11px] text-carmel-500">#{aluno.matricula}</div>
                       </td>
 
@@ -343,7 +343,7 @@ export const TurmaAlunosTab: React.FC<TurmaAlunosTabProps> = ({ alunos, turmaNom
                 <div>
                   <div className="text-carmel-600 font-medium">CPF do Aluno</div>
                   <div className="font-mono text-sm font-semibold text-carmel-950 mt-0.5">
-                    {alunoSelecionado.cpf}
+                    {alunoSelecionado.cpf || 'Não informado'}
                   </div>
                 </div>
               </div>

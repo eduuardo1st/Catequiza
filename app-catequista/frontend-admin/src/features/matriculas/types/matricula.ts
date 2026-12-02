@@ -16,15 +16,15 @@ export interface DadosDetalhamentoMatricula {
   matriculaCatequizando: number;
   idTurma: number;
   statusMatricula: string;
-  nomeCatequizando?: string;
-  cpfCatequizando?: string;
-  nomeTurma?: string;
-  anoLetivoTurma?: number;
+  nomeCatequizando?: string | null;
+  cpfCatequizando?: string | null;
+  nomeTurma?: string | null;
+  anoLetivoTurma?: number | null;
 }
 
 export interface MatriculaComDetalhes extends DadosDetalhamentoMatricula {
-  nomeCatequizando?: string;
-  cpfCatequizando?: string;
-  nomeTurma?: string;
-  anoLetivoTurma?: number;
+  nomeCatequizando?: string | null;
+  cpfCatequizando?: string | null;
+  nomeTurma?: string | null;
+  anoLetivoTurma?: number | null;
 }

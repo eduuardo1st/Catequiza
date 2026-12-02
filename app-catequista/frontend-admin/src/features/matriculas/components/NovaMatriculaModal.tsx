@@ -101,7 +101,7 @@ export const NovaMatriculaModal: React.FC<NovaMatriculaModalProps> = ({
               <option value="">Selecione o catequizando...</option>
               {catequizandos.map((c) => (
                 <option key={c.matricula} value={c.matricula}>
-                  {c.nome} (CPF: {c.cpf} • Matrícula #{c.matricula})
+                  {c.nome} ({c.cpf ? `CPF: ${c.cpf} • ` : ''}Matrícula #{c.matricula})
                 </option>
               ))}
             </select>

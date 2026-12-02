@@ -74,7 +74,7 @@ export const CatequizandoList: React.FC = () => {
     return catequizandos.filter(
       (c) =>
         c.nome.toLowerCase().includes(termo) ||
-        c.cpf.includes(termo) ||
+        (c.cpf && c.cpf.includes(termo)) ||
         c.matricula.toString().includes(termo) ||
         (c.email && c.email.toLowerCase().includes(termo)) ||
         (c.telefone && c.telefone.includes(termo))
@@ -161,7 +161,7 @@ export const CatequizandoList: React.FC = () => {
                       {aluno.nome}
                     </td>
                     <td className="px-5 py-3.5 font-mono text-carmel-800 tabular-nums">
-                      {aluno.cpf}
+                      {aluno.cpf || '—'}
                     </td>
                     <td className="px-5 py-3.5 text-carmel-700 tabular-nums">
                       {aluno.telefone || '—'}

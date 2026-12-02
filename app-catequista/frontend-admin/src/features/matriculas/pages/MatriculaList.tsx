@@ -322,7 +322,7 @@ export const MatriculaList: React.FC = () => {
                         </button>
 
                         <button
-                          onClick={() => handleExcluir(mat.id, mat.nomeCatequizando)}
+                          onClick={() => handleExcluir(mat.id, mat.nomeCatequizando || undefined)}
                           disabled={excluindoId === mat.id}
                           className="p-2 text-carmel-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-40"
                           title="Excluir matrícula"

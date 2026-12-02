@@ -5,6 +5,10 @@ import jakarta.validation.constraints.NotNull;
 
 public record DadosAtualizacaoFila(
         @NotNull Long id,
-        @NotBlank String status
+        @NotBlank String status,
+        String observacoesInternas
 ) {
+    public DadosAtualizacaoFila(Long id, String status) {
+        this(id, status, null);
+    }
 }
