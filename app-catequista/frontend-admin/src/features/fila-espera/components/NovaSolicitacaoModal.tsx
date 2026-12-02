@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, UserPlus, Loader2, Save } from 'lucide-react';
 import { filaEsperaService } from '../services/filaEsperaService';
 import { ApiErrorAlert } from '../../../components/ApiErrorAlert';
@@ -94,8 +95,8 @@ export const NovaSolicitacaoModal: React.FC<NovaSolicitacaoModalProps> = ({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-carmel-950/60 backdrop-blur-[2px] animate-fadeIn">
+  return createPortal(
+    <div className="fixed inset-0 z-[60] m-0 h-[100dvh] flex items-center justify-center p-4 bg-carmel-950/60 backdrop-blur-[2px] animate-fadeIn">
       <div className="relative w-full max-w-2xl max-h-[90vh] bg-white border border-carmel-200 rounded-2xl shadow-modal flex flex-col overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b border-carmel-200 shrink-0">
           <div className="flex items-center gap-3">
@@ -332,6 +333,7 @@ export const NovaSolicitacaoModal: React.FC<NovaSolicitacaoModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

@@ -251,7 +251,8 @@ export const FilaEsperaList: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-fadeIn pb-12">
+    <>
+      <div className="space-y-6 animate-fadeIn pb-12">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="font-heading text-2xl sm:text-3xl text-carmel-950 tracking-tight flex items-center gap-2.5">
@@ -706,6 +707,7 @@ export const FilaEsperaList: React.FC = () => {
           </div>
         </>
       )}
+      </div>
 
       <InscritoDrawer
         inscrito={inscritoSelecionado}
@@ -731,7 +733,7 @@ export const FilaEsperaList: React.FC = () => {
         <div
           role="status"
           aria-live="polite"
-          className={`fixed bottom-5 right-5 z-[80] max-w-sm px-4 py-3 rounded-xl shadow-modal border text-sm font-semibold flex items-center gap-2.5 animate-fadeIn ${
+          className={`fixed bottom-5 right-5 z-[90] max-w-sm px-4 py-3 rounded-xl shadow-modal border text-sm font-semibold flex items-center gap-2.5 animate-fadeIn ${
             toast.tipo === 'success'
               ? 'bg-carmel-900 text-carmel-50 border-gold-400/50'
               : 'bg-red-800 text-white border-red-400/40'
@@ -749,6 +751,6 @@ export const FilaEsperaList: React.FC = () => {
           </button>
         </div>
       )}
-    </div>
+    </>
   );
 };

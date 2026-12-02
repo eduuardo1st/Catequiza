@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   ZoomIn,
@@ -59,9 +60,9 @@ export const ComprovanteViewerModal: React.FC<ComprovanteViewerModalProps> = ({
   const diminuirZoom = () => setZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))));
   const resetarZoom = () => setZoom(1);
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[70] flex flex-col bg-carmel-950/90 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-[80] m-0 h-[100dvh] flex flex-col bg-carmel-950/90 backdrop-blur-sm animate-fadeIn"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -238,6 +239,7 @@ export const ComprovanteViewerModal: React.FC<ComprovanteViewerModalProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

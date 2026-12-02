@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   Calendar,
@@ -174,16 +175,16 @@ export const InscritoDrawer: React.FC<InscritoDrawerProps> = ({
     }
   };
 
-  return (
+  return createPortal(
     <>
       <div
-        className="fixed inset-0 z-40 bg-carmel-950/50 backdrop-blur-[2px] transition-opacity"
+        className="fixed inset-0 z-[60] m-0 bg-carmel-950/50 backdrop-blur-[2px] transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
 
       <aside
-        className="fixed inset-y-0 right-0 z-50 w-full max-w-2xl bg-carmel-50 border-l border-carmel-200 shadow-modal flex flex-col animate-fadeIn"
+        className="fixed inset-y-0 right-0 z-[65] m-0 h-[100dvh] w-full max-w-2xl bg-carmel-50 border-l border-carmel-200 shadow-modal flex flex-col animate-fadeIn"
         role="dialog"
         aria-modal="true"
         aria-label={`Ficha de ${nome}`}
@@ -643,6 +644,7 @@ export const InscritoDrawer: React.FC<InscritoDrawerProps> = ({
         nomeInscrito={nome}
         forcarPdf={viewerState.forcarPdf}
       />
-    </>
+    </>,
+    document.body
   );
 };
