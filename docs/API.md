@@ -26,7 +26,7 @@ O sistema expõe duas APIs REST Spring Boot independentes, ambas com documentaç
 | `401 Unauthorized` | Assinatura `Tally-Signature` inválida ou ausente em `POST /webhooks/tally` (quando `TALLY_WEBHOOK_SECRET` configurado) | `{"erro": "Assinatura Tally-Signature inválida ou ausente."}` |
 | `404 Not Found` | Recurso não encontrado (`EntityNotFoundException`) | `{"erro": "...", "message": "..."}` |
 | `409 Conflict` | Violação de integridade ou unicidade no banco (ex.: CPF duplicado) no `backend-admin` | `{"erro": "Conflito de integridade de dados", "message": "..."}` |
-| `503 Service Unavailable` | Banco de dados indisponível em `GET /health` | `{"status": "DOWN", "database": {"connected": false, "error": "..."}}` |
+| `503 Service Unavailable` | Banco de dados iniciando/temporariamente indisponível (`TransientDataAccessException`, `DataAccessResourceFailureException`, `CannotGetJdbcConnectionException`, `CannotCreateTransactionException` ou causa raiz `SQLTransientConnectionException`) em qualquer rota de ambos os back-ends, ou falha em `GET /health` | `{"erro": "Banco de dados temporariamente indisponível", "message": "O banco de dados está iniciando após um período de inatividade. Aguarde alguns segundos e tente novamente."}` (ou `{"status": "DOWN", "database": {...}}` em `GET /health`) |
 
 ---
 
@@ -37,9 +37,10 @@ O sistema expõe duas APIs REST Spring Boot independentes, ambas com documentaç
 | Método | Rota | Autenticação | Resumo do Comportamento | Códigos Principais |
 | --- | --- | --- | --- | --- |
 | `GET` | `/` | Pública | Redireciona para `/swagger-ui/index.html`. | `302` |
-| `GET` | `/health` | Pública | Verifica disponibilidade da API e testa conexão JDBC ativa com o PostgreSQL (`connection.isValid(2)`). | `200`, `503` |
-| `POST` | `/login` | Pública | Autentica catequista (`email`, `senha` com BCrypt) e emite `{ "token": "<jwt>" }`. | `200`, `400`, `403` |
-| `POST` | `/webhooks/tally` | `HMAC-SHA256` (`Tally-Signature`) | Recebe submissão de pré-matrícula do Tally.so com validação em tempo constante e idempotência por `tally_response_id`. Cria registro `PENDENTE` em `fila_espera` ou retorna `already_processed`. | `200`, `400`, `401` |
+| `GET` | `/ping` | Pública | Keep-alive ultraleve para o Render: retorna `{"status": "ok"}` **sem consultar o banco de dados** (não acorda o Neon). | `200` |
+| `GET` | `/health` | Pública | Verifica disponibilidade da API executando `SELECT 1` no PostgreSQL; usado para warm-up sob demanda na tela de Login (`frontend-admin`) e diagnóstico manual. | `200`, `503` |
+| `POST` | `/login` | Pública | Autentica catequista (`email`, `senha` com BCrypt) e emite `{ "token": "<jwt>" }`. | `200`, `400`, `403`, `503` |
+| `POST` | `/webhooks/tally` | `HMAC-SHA256` (`Tally-Signature`) | Recebe submissão de pré-matrícula do Tally.so com validação em tempo constante, retry transitório (até 3 tentativas) e idempotência por `tally_response_id`. Cria registro `PENDENTE` em `fila_espera`, retorna `already_processed` ou `503` em indisponibilidade persistente do banco. | `200`, `400`, `401`, `503` |
 
 ### Pré-Matrícula e Fila de Espera (`/fila-espera`)
 
@@ -101,8 +102,9 @@ API pública sem estado (`STATELESS`) voltada aos fluxos de autoatendimento dos 
 | Método | Rota | Autenticação | Resumo do Comportamento | Códigos Principais |
 | --- | --- | --- | --- | --- |
 | `GET` | `/` | Pública | Redireciona para `/swagger-ui/index.html`. | `302` |
-| `POST` | `/chamadas` | Pública | Registra presença do catequizando (`matriculaCatequizando`, `pin`). Normaliza o PIN em caixa alta e valida `aula.isSessaoAberta()` (`status = AO_VIVO`, `encerradoEm = null`, `pin` válido e dentro de `horarioExpiracao`). Rejeita com `400` se a chamada estiver encerrada, PIN inválido, matrícula inexistente ou presença já registrada. | `200`, `400` |
-| `POST` | `/fila-espera` | Pública | Registra solicitação na fila de espera para um catequizando já matriculado no sistema (`matriculaCatequizando`, `sacramentoDesejado`). | `200`, `400` |
+| `GET` | `/ping` | Pública | Keep-alive ultraleve para o Render: retorna `{"status": "ok"}` **sem consultar o banco de dados** (não acorda o Neon). | `200` |
+| `POST` | `/chamadas` | Pública | Registra presença do catequizando (`matriculaCatequizando`, `pin`). Normaliza o PIN em caixa alta e valida `aula.isSessaoAberta()` (`status = AO_VIVO`, `encerradoEm = null`, `pin` válido e dentro de `horarioExpiracao`). Rejeita com `400` se a chamada estiver encerrada, PIN inválido, matrícula inexistente ou presença já registrada; retorna `503` se o banco estiver indisponível. | `200`, `400`, `503` |
+| `POST` | `/fila-espera` | Pública | Registra solicitação na fila de espera para um catequizando já matriculado no sistema (`matriculaCatequizando`, `sacramentoDesejado`). | `200`, `400`, `503` |
 
 ---
 

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { aquecerServidor, MENSAGEM_SERVICO_INICIANDO } from '../../../lib/api';
 import brasaoCarmo from '../../../assets/brasao-carmo.png';
 import {
   Lock,
@@ -24,6 +25,10 @@ export const Login: React.FC = () => {
   const [erro, setErro] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  useEffect(() => {
+    aquecerServidor();
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErro(null);
@@ -41,13 +46,13 @@ export const Login: React.FC = () => {
       if (err.response) {
         if (err.response.status === 403 || err.response.status === 401) {
           setErro('E-mail ou senha incorretos. Verifique suas credenciais e tente novamente.');
+        } else if (err.response.status === 503) {
+          setErro(err.response.data?.message || MENSAGEM_SERVICO_INICIANDO);
         } else {
           setErro('Não foi possível validar o acesso agora. Tente novamente em instantes.');
         }
       } else if (err.request) {
-        setErro(
-          'O servidor está iniciando ou temporariamente indisponível. Aguarde alguns segundos e tente entrar novamente.'
-        );
+        setErro(MENSAGEM_SERVICO_INICIANDO);
       } else {
         setErro('Ocorreu um erro inesperado ao realizar o acesso. Tente novamente.');
       }

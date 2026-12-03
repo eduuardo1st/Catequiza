@@ -1,10 +1,10 @@
 package com.catequiza.admin.services;
 
+import com.catequiza.admin.config.TratadorDeErros;
 import com.catequiza.admin.domain.FilaEspera;
 import com.catequiza.admin.repositories.FilaEsperaRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.transaction.Transactional;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.text.Normalizer;
@@ -17,13 +17,19 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Supplier;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class TallyWebhookService {
@@ -31,19 +37,66 @@ public class TallyWebhookService {
     private static final ZoneId ZONE_BRASILIA = ZoneId.of("America/Sao_Paulo");
     private static final DateTimeFormatter DATA_BR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter DATA_BR_HIFEN = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+    private static final int DEFAULT_MAX_TENTATIVAS = 3;
+    private static final List<Long> DEFAULT_BACKOFF_MS = List.of(1000L, 2000L, 4000L);
 
     private final FilaEsperaRepository filaEsperaRepository;
     private final ObjectMapper objectMapper;
+    private final TransactionTemplate transactionTemplate;
     private final String webhookSecret;
+    private final int maxTentativas;
+    private final List<Long> backoffMs;
+
+    @Autowired
+    public TallyWebhookService(
+            FilaEsperaRepository filaEsperaRepository,
+            ObjectMapper objectMapper,
+            ObjectProvider<PlatformTransactionManager> transactionManagerProvider,
+            @Value("${tally.webhook.secret:}") String webhookSecret,
+            @Value("${tally.webhook.retry.max-attempts:3}") int maxTentativas,
+            @Value("${tally.webhook.retry.backoff-ms:1000,2000,4000}") List<Long> backoffMs
+    ) {
+        this(
+                filaEsperaRepository,
+                objectMapper,
+                criarTransactionTemplate(transactionManagerProvider != null ? transactionManagerProvider.getIfAvailable() : null),
+                webhookSecret,
+                maxTentativas,
+                backoffMs
+        );
+    }
 
     public TallyWebhookService(
             FilaEsperaRepository filaEsperaRepository,
             ObjectMapper objectMapper,
-            @Value("${tally.webhook.secret:}") String webhookSecret
+            String webhookSecret,
+            int maxTentativas,
+            List<Long> backoffMs
+    ) {
+        this(filaEsperaRepository, objectMapper, (TransactionTemplate) null, webhookSecret, maxTentativas, backoffMs);
+    }
+
+    private TallyWebhookService(
+            FilaEsperaRepository filaEsperaRepository,
+            ObjectMapper objectMapper,
+            TransactionTemplate transactionTemplate,
+            String webhookSecret,
+            int maxTentativas,
+            List<Long> backoffMs
     ) {
         this.filaEsperaRepository = filaEsperaRepository;
         this.objectMapper = objectMapper;
+        this.transactionTemplate = transactionTemplate;
         this.webhookSecret = webhookSecret != null ? webhookSecret : "";
+        this.maxTentativas = maxTentativas > 0 ? maxTentativas : DEFAULT_MAX_TENTATIVAS;
+        this.backoffMs = (backoffMs != null && !backoffMs.isEmpty()) ? List.copyOf(backoffMs) : DEFAULT_BACKOFF_MS;
+    }
+
+    private static TransactionTemplate criarTransactionTemplate(PlatformTransactionManager transactionManager) {
+        if (transactionManager == null) {
+            return null;
+        }
+        return new TransactionTemplate(transactionManager);
     }
 
     public boolean assinaturaValida(byte[] rawBody, String signatureHeader) {
@@ -68,7 +121,6 @@ public class TallyWebhookService {
         }
     }
 
-    @Transactional
     public ResultadoWebhook processarWebhook(byte[] rawBody) {
         JsonNode root;
         try {
@@ -87,10 +139,6 @@ public class TallyWebhookService {
             responseId = textoOuNulo(data.path("submissionId"));
         }
 
-        if (responseId != null && filaEsperaRepository.existsByTallyResponseId(responseId)) {
-            return new ResultadoWebhook(true, responseId, null);
-        }
-
         LocalDateTime dataEnvio = parseTimestamp(data.path("createdAt"));
         if (dataEnvio == null) {
             dataEnvio = parseTimestamp(root.path("createdAt"));
@@ -99,6 +147,71 @@ public class TallyWebhookService {
             dataEnvio = LocalDateTime.now(ZONE_BRASILIA);
         }
 
+        final String responseIdFinal = responseId;
+        final LocalDateTime dataEnvioFinal = dataEnvio;
+
+        return executarComRetryTransitorio(() -> executarNaTransacao(
+                () -> persistirComIdempotencia(responseIdFinal, dataEnvioFinal, data)
+        ));
+    }
+
+    private ResultadoWebhook executarComRetryTransitorio(Supplier<ResultadoWebhook> operacao) {
+        RuntimeException ultimaExcecao = null;
+        for (int tentativa = 1; tentativa <= maxTentativas; tentativa++) {
+            try {
+                return operacao.get();
+            } catch (RuntimeException ex) {
+                if (!TratadorDeErros.possuiCausaTransitoriaDeConexao(ex)) {
+                    throw ex;
+                }
+                ultimaExcecao = ex;
+                if (tentativa < maxTentativas) {
+                    aguardarBackoff(tentativa, ultimaExcecao);
+                }
+            }
+        }
+        throw ultimaExcecao;
+    }
+
+    private void aguardarBackoff(int tentativa, RuntimeException ultimaExcecao) {
+        long esperaMs = backoffMs.get(Math.min(tentativa - 1, backoffMs.size() - 1));
+        if (esperaMs <= 0) {
+            return;
+        }
+        try {
+            Thread.sleep(esperaMs);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw ultimaExcecao;
+        }
+    }
+
+    private ResultadoWebhook executarNaTransacao(Supplier<ResultadoWebhook> operacao) {
+        if (transactionTemplate == null) {
+            return operacao.get();
+        }
+        return transactionTemplate.execute(status -> operacao.get());
+    }
+
+    private ResultadoWebhook persistirComIdempotencia(String responseId, LocalDateTime dataEnvio, JsonNode data) {
+        if (responseId != null && filaEsperaRepository.existsByTallyResponseId(responseId)) {
+            return new ResultadoWebhook(true, responseId, null);
+        }
+
+        FilaEspera fila = construirFilaEspera(responseId, dataEnvio, data);
+
+        try {
+            FilaEspera salva = filaEsperaRepository.save(fila);
+            return new ResultadoWebhook(false, responseId, salva.getId());
+        } catch (DataIntegrityViolationException ex) {
+            if (responseId != null && filaEsperaRepository.existsByTallyResponseId(responseId)) {
+                return new ResultadoWebhook(true, responseId, null);
+            }
+            throw ex;
+        }
+    }
+
+    private FilaEspera construirFilaEspera(String responseId, LocalDateTime dataEnvio, JsonNode data) {
         FilaEspera fila = new FilaEspera();
         fila.setTallyResponseId(responseId);
         fila.setDataEnvioTally(dataEnvio);
@@ -129,15 +242,7 @@ public class TallyWebhookService {
             fila.setSacramentoDesejado(inferirSacramentoDesejado(fila.getBatizado(), fila.getPrimeiraComunhao()));
         }
 
-        try {
-            FilaEspera salva = filaEsperaRepository.save(fila);
-            return new ResultadoWebhook(false, responseId, salva.getId());
-        } catch (DataIntegrityViolationException ex) {
-            if (responseId != null && filaEsperaRepository.existsByTallyResponseId(responseId)) {
-                return new ResultadoWebhook(true, responseId, null);
-            }
-            throw ex;
-        }
+        return fila;
     }
 
     private void aplicarCampo(FilaEspera fila, String labelNorm, String tipo, String valor) {

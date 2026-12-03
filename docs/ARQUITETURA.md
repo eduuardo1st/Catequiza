@@ -103,11 +103,21 @@ Os back-ends `backend-admin` e `backend-aluno` operam como processos independent
   - No PostgreSQL, o índice único parcial `uq_aula_pin_ativo ON aula (pin) WHERE pin IS NOT NULL` garante unicidade apenas entre PINs ativos, permitindo múltiplos registros históricos com `pin = NULL`.
   - No `backend-aluno`, `POST /chamadas` valida `aula.isSessaoAberta()` (`status == AO_VIVO`, `encerradoEm == null`, `pin` presente e não expirado), retornando `400 Bad Request` (`"Chamada encerrada ou PIN inválido"`) caso contrário.
 
-### 2. Hibernação de Banco Serverless (Neon) via HikariCP
+### 2. Resiliência a Cold Start (Neon Serverless + Render)
 
-- **Contexto:** o banco PostgreSQL hospedado no **Neon** suspende automaticamente o compute após inatividade para manter custo zero.
-- **Decisão:** ambos os back-ends definem `spring.datasource.hikari.minimum-idle=0` em `application.properties`.
-- **Benefício:** o pool HikariCP não mantém conexões ociosas abertas desnecessariamente, permitindo que o Neon hiberne sem gerar erros de conexão quebrada (*stale connections*) nem consumir cota de horas ativas fora dos horários de catequese.
+- **Contexto:** tanto o banco PostgreSQL hospedado no **Neon** quanto os Web Services gratuitos no **Render** hibernam após períodos de inatividade. O primeiro acesso após hibernação precisa aguardar o despertar do compute sem falhar abruptamente.
+- **Pool HikariCP global (`backend-admin` e `backend-aluno`):**
+  - `spring.datasource.hikari.minimum-idle=0`: libera conexões ociosas para permitir a hibernação natural do Neon.
+  - `spring.datasource.hikari.idle-timeout=60000`: encerra conexões inativas em `60s`, evitando conexões quebradas (*stale connections*).
+  - `spring.datasource.hikari.connection-timeout=30000`: aguarda até `30s` pelo handshake de despertar do Neon em todas as rotas.
+  - `spring.datasource.hikari.max-lifetime=300000`: renova conexões periodicamente (`5 min`).
+- **Separação entre `GET /ping` e `GET /health`:**
+  - **`GET /ping` (`backend-admin` e `backend-aluno`):** endpoint público ultraleve que retorna `200 OK` (`{"status":"ok"}`) **sem consultar o banco de dados**, ideal para keep-alive do Render sem acordar o Neon desnecessariamente.
+  - **`GET /health` (`backend-admin`):** endpoint público que executa `SELECT 1` no PostgreSQL. Disparado silenciosamente (*fire-and-forget*) ao montar a tela de Login (`Login.tsx`) para aquecer o Neon em segundo plano enquanto o catequista digita as credenciais.
+- **Tratamento global `503 Service Unavailable`:** o `TratadorDeErros` em ambos os back-ends mapeia falhas transitórias de conexão (`TransientDataAccessException`, `DataAccessResourceFailureException`, `CannotGetJdbcConnectionException`, `CannotCreateTransactionException` e causas raiz `SQLTransientConnectionException`) para `503` com mensagem amigável em PT-BR.
+- **Retry seguro em camadas:**
+  - **Webhook do Tally (`TallyWebhookService`):** até 3 tentativas com backoff progressivo configurável (`1000ms`, `2000ms`, `4000ms`) somente em falhas transitórias de conexão, retornando `503` se todas falharem para acionar o reenvio automático do Tally.
+  - **Leituras no `frontend-admin` (`src/lib/api.ts`):** executa **1 nova tentativa automática** após `1500ms` exclusivamente para requisições `GET` que falhem com `503` ou erro transitório de rede — nunca repetindo `POST`, `PUT`, `PATCH` ou `DELETE`. Respostas `503` exibem mensagem tranquila em PT-BR (`Login.tsx`, `ApiErrorAlert.tsx` e interceptor Axios).
 
 ### 3. Configuração Externalizada com Spring Boot Relaxed Binding
 

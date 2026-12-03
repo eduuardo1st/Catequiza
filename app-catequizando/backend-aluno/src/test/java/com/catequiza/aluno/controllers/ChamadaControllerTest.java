@@ -1,17 +1,21 @@
 package com.catequiza.aluno.controllers;
 
+import com.catequiza.aluno.config.TratadorDeErros;
 import com.catequiza.aluno.domain.Aula;
 import com.catequiza.aluno.domain.Catequizando;
 import com.catequiza.aluno.domain.Chamada;
 import com.catequiza.aluno.repositories.AulaRepository;
 import com.catequiza.aluno.repositories.CatequizandoRepository;
 import com.catequiza.aluno.repositories.ChamadaRepository;
+import java.sql.SQLTransientConnectionException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.dao.TransientDataAccessResourceException;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.CannotGetJdbcConnectionException;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
@@ -127,5 +131,43 @@ class ChamadaControllerTest {
                         .content(bodyVazio))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Chamada encerrada ou PIN inválido"));
+    }
+
+    @Test
+    void deveRetornar503QuandoBancoApresentarErroTransitorioDeConexao() throws Exception {
+        when(aulaRepository.findByPin("AB34CD"))
+                .thenThrow(new CannotGetJdbcConnectionException("Neon iniciando", new SQLTransientConnectionException("timeout")));
+
+        String body = """
+                {
+                    "pin": "AB34CD",
+                    "matriculaCatequizando": 10
+                }
+                """;
+
+        mockMvc.perform(post("/chamadas")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value(TratadorDeErros.MENSAGEM_BANCO_INDISPONIVEL));
+    }
+
+    @Test
+    void deveRetornar503QuandoOcorrerTransientDataAccessException() throws Exception {
+        when(aulaRepository.findByPin("XY12ZW"))
+                .thenThrow(new TransientDataAccessResourceException("Conexão temporariamente indisponível"));
+
+        String body = """
+                {
+                    "pin": "XY12ZW",
+                    "matriculaCatequizando": 10
+                }
+                """;
+
+        mockMvc.perform(post("/chamadas")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value(TratadorDeErros.MENSAGEM_BANCO_INDISPONIVEL));
     }
 }

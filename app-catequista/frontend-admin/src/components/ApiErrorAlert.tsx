@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import axios from 'axios';
-import { API_BASE_URL } from '../lib/api';
+import { API_BASE_URL, extrairMensagem503, MENSAGEM_SERVICO_INICIANDO } from '../lib/api';
 import {
   AlertCircle,
   AlertTriangle,
@@ -67,12 +67,27 @@ export function parseApiError(
   }
 
   if (status >= 500 && status < 600) {
-    if (status === 502 || status === 503 || status === 504) {
+    if (status === 503) {
+      return {
+        title: 'Sistema iniciando',
+        category: 'server',
+        description: extrairMensagem503(err.response?.data),
+        cause: 'O servidor ou o banco de dados estava em hibernação após um período sem uso.',
+        solution: 'Aguarde alguns segundos e clique em "Tentar Novamente".',
+        status,
+        url,
+        method,
+        serverMessage,
+        raw: err.response?.data,
+      };
+    }
+
+    if (status === 502 || status === 504) {
       return {
         title: 'Servidor temporariamente indisponível',
         category: 'server',
-        description: 'O serviço está acordando ou demorou mais que o esperado para responder.',
-        cause: 'Instâncias em hibernação podem levar até 1 minuto para ficar disponíveis.',
+        description: MENSAGEM_SERVICO_INICIANDO,
+        cause: 'Instâncias em hibernação podem levar alguns segundos para ficar disponíveis.',
         solution: 'Aguarde alguns segundos e clique em "Tentar Novamente".',
         status,
         url,
@@ -188,7 +203,7 @@ export const ApiErrorAlert: React.FC<ApiErrorAlertProps> = ({ error, onRetry, cl
   const checkDatabaseHealth = async () => {
     setIsCheckingHealth(true);
     try {
-      const response = await axios.get(`${API_BASE_URL}/health`, { timeout: 15000 });
+      const response = await axios.get(`${API_BASE_URL}/health`, { timeout: 30000 });
       const data = response.data;
       setHealthResult({
         tested: true,

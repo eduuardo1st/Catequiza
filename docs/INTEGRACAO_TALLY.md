@@ -49,6 +49,13 @@ Implementada em `TallyWebhookController` e `TallyWebhookService`:
   3. Se o cabeçalho estiver ausente ou inválido, retorna **`401 Unauthorized`** com `{"erro": "Assinatura Tally-Signature inválida ou ausente."}`.
 - Se `TALLY_WEBHOOK_SECRET` estiver vazio (ambiente local de desenvolvimento/testes), a validação de assinatura é ignorada para facilitar testes locais. **Em produção/dev no Render, configure sempre o segredo.**
 
+### Resiliência a Cold Start e Retry Transitório
+
+- Quando o Neon está hibernando no instante em que um formulário é enviado, o pool HikariCP aguarda até `30s` (`connection-timeout=30000`) pelo despertar do banco.
+- Caso ainda ocorra uma falha transitória de conexão (`TransientDataAccessException`, `DataAccessResourceFailureException`, `CannotGetJdbcConnectionException`, `CannotCreateTransactionException` ou causa raiz `SQLTransientConnectionException`), o `TallyWebhookService` executa **até 3 tentativas** com backoff progressivo configurável (padrão `1000ms`, `2000ms`, `4000ms`, via `tally.webhook.retry.max-attempts` e `tally.webhook.retry.backoff-ms`), abrindo uma nova transação a cada tentativa e preservando integralmente a verificação de idempotência por `tally_response_id`.
+- **Sem retry em erros definitivos:** assinatura HMAC inválida (`401`), JSON/estrutura inválida (`400`) e violações de regra de negócio falham imediatamente na primeira tentativa.
+- **Sinalização correta de falha (`503 Service Unavailable`):** se todas as tentativas falharem por indisponibilidade do banco, a exceção sobe para o `TratadorDeErros`, que responde **`503 Service Unavailable`** (nunca `200 OK`), garantindo que o mecanismo nativo de retentativa do Tally.so reenvie a submissão automaticamente.
+
 ### Garantia de Idempotência
 
 - O identificador da submissão é extraído de `data.responseId` (com fallback para `data.submissionId`) e persistido na coluna única `fila_espera.tally_response_id`.

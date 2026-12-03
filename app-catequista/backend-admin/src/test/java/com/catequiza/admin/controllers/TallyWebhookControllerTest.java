@@ -1,11 +1,13 @@
 package com.catequiza.admin.controllers;
 
+import com.catequiza.admin.config.TratadorDeErros;
 import com.catequiza.admin.domain.FilaEspera;
 import com.catequiza.admin.repositories.CatequistaRepository;
 import com.catequiza.admin.repositories.FilaEsperaRepository;
 import com.catequiza.admin.security.TokenService;
 import com.catequiza.admin.services.TallyWebhookService;
 import java.nio.charset.StandardCharsets;
+import java.sql.SQLTransientConnectionException;
 import java.time.LocalDate;
 import java.util.Base64;
 import javax.crypto.Mac;
@@ -17,13 +19,17 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.TransientDataAccessResourceException;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.CannotGetJdbcConnectionException;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -33,7 +39,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(TallyWebhookController.class)
 @Import(TallyWebhookService.class)
 @AutoConfigureMockMvc(addFilters = false)
-@TestPropertySource(properties = "tally.webhook.secret=segredo-tally-paroquia")
+@TestPropertySource(properties = {
+        "tally.webhook.secret=segredo-tally-paroquia",
+        "tally.webhook.retry.max-attempts=3",
+        "tally.webhook.retry.backoff-ms=5,10,20"
+})
 class TallyWebhookControllerTest {
 
     private static final String SECRET = "segredo-tally-paroquia";
@@ -187,6 +197,90 @@ class TallyWebhookControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("already_processed"));
 
+        verify(filaEsperaRepository, never()).save(any());
+    }
+
+    @Test
+    void deveTerSucessoNaSegundaTentativaAposFalhaTransitoriaDeConexao() throws Exception {
+        String assinatura = gerarAssinatura(PAYLOAD_COMPLETO, SECRET);
+
+        when(filaEsperaRepository.existsByTallyResponseId("resp_tally_123"))
+                .thenThrow(new CannotGetJdbcConnectionException("Neon acordando", new SQLTransientConnectionException("timeout")))
+                .thenReturn(false);
+        when(filaEsperaRepository.save(any(FilaEspera.class))).thenAnswer(inv -> {
+            FilaEspera f = inv.getArgument(0);
+            f.setId(77L);
+            return f;
+        });
+
+        mockMvc.perform(post("/webhooks/tally")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Tally-Signature", assinatura)
+                        .content(PAYLOAD_COMPLETO))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("created"))
+                .andExpect(jsonPath("$.id").value(77));
+
+        verify(filaEsperaRepository, times(2)).existsByTallyResponseId("resp_tally_123");
+        verify(filaEsperaRepository, times(1)).save(any(FilaEspera.class));
+    }
+
+    @Test
+    void deveTerSucessoNaTerceiraTentativaAposDuasFalhasTransitorias() throws Exception {
+        String assinatura = gerarAssinatura(PAYLOAD_COMPLETO, SECRET);
+
+        when(filaEsperaRepository.existsByTallyResponseId("resp_tally_123"))
+                .thenThrow(new DataAccessResourceFailureException("Falha 1"))
+                .thenThrow(new TransientDataAccessResourceException("Falha 2"))
+                .thenReturn(false);
+        when(filaEsperaRepository.save(any(FilaEspera.class))).thenAnswer(inv -> {
+            FilaEspera f = inv.getArgument(0);
+            f.setId(88L);
+            return f;
+        });
+
+        mockMvc.perform(post("/webhooks/tally")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Tally-Signature", assinatura)
+                        .content(PAYLOAD_COMPLETO))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("created"))
+                .andExpect(jsonPath("$.id").value(88));
+
+        verify(filaEsperaRepository, times(3)).existsByTallyResponseId("resp_tally_123");
+        verify(filaEsperaRepository, times(1)).save(any(FilaEspera.class));
+    }
+
+    @Test
+    void deveRetornar503QuandoTodasAsTentativasFalharemPorConexao() throws Exception {
+        String assinatura = gerarAssinatura(PAYLOAD_COMPLETO, SECRET);
+
+        when(filaEsperaRepository.existsByTallyResponseId("resp_tally_123"))
+                .thenThrow(new CannotGetJdbcConnectionException("Banco indisponível", new SQLTransientConnectionException("timeout")));
+
+        mockMvc.perform(post("/webhooks/tally")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Tally-Signature", assinatura)
+                        .content(PAYLOAD_COMPLETO))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value(TratadorDeErros.MENSAGEM_BANCO_INDISPONIVEL));
+
+        verify(filaEsperaRepository, times(3)).existsByTallyResponseId("resp_tally_123");
+        verify(filaEsperaRepository, never()).save(any());
+    }
+
+    @Test
+    void naoDeveFazerRetryQuandoPayloadForInvalido() throws Exception {
+        String payloadSemData = "{\"eventType\":\"FORM_RESPONSE\"}";
+        String assinatura = gerarAssinatura(payloadSemData, SECRET);
+
+        mockMvc.perform(post("/webhooks/tally")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Tally-Signature", assinatura)
+                        .content(payloadSemData))
+                .andExpect(status().isBadRequest());
+
+        verify(filaEsperaRepository, never()).existsByTallyResponseId(any());
         verify(filaEsperaRepository, never()).save(any());
     }
 
