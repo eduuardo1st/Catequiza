@@ -8,12 +8,16 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "aula")
 public class Aula {
+
+    public static final String STATUS_AO_VIVO = "AO_VIVO";
+    public static final String STATUS_ENCERRADA = "ENCERRADA";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -36,7 +40,26 @@ public class Aula {
     @Column(name = "descricao_conteudo")
     private String descricaoConteudo;
 
+    @Column(name = "status", nullable = false, length = 20)
+    private String status = STATUS_ENCERRADA;
+
+    @Column(name = "encerrado_em")
+    private LocalDateTime encerradoEm;
+
     public Aula() {
+    }
+
+    public boolean isSessaoAberta() {
+        if (!STATUS_AO_VIVO.equalsIgnoreCase(this.status)) {
+            return false;
+        }
+        if (this.encerradoEm != null) {
+            return false;
+        }
+        if (this.pin == null || this.pin.isBlank()) {
+            return false;
+        }
+        return this.horarioExpiracao == null || !LocalDateTime.now().isAfter(this.horarioExpiracao);
     }
 
     public Long getId() {
@@ -85,5 +108,21 @@ public class Aula {
 
     public void setDescricaoConteudo(String descricaoConteudo) {
         this.descricaoConteudo = descricaoConteudo;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public LocalDateTime getEncerradoEm() {
+        return encerradoEm;
+    }
+
+    public void setEncerradoEm(LocalDateTime encerradoEm) {
+        this.encerradoEm = encerradoEm;
     }
 }

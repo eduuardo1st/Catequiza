@@ -68,13 +68,17 @@ public class ChamadaController {
         var catequizando = catequizandoRepository.findById(dados.matriculaCatequizando())
                 .orElseThrow(() -> new EntityNotFoundException("Catequizando não encontrado com matrícula " + dados.matriculaCatequizando()));
 
+        String statusDestino = dados.statusPresenca() != null && !dados.statusPresenca().isBlank()
+                ? dados.statusPresenca().trim().toUpperCase()
+                : (Boolean.TRUE.equals(dados.presente()) ? Chamada.STATUS_PRESENTE : Chamada.STATUS_AUSENTE);
+
         var existente = chamadaRepository.findByAulaIdAndCatequizandoMatricula(dados.idAula(), dados.matriculaCatequizando());
         Chamada chamada;
         if (existente.isPresent()) {
             chamada = existente.get();
-            chamada.setPresente(dados.presente());
+            chamada.aplicarPresenca(statusDestino, dados.observacao());
         } else {
-            chamada = new Chamada(aula, catequizando, dados.presente());
+            chamada = new Chamada(aula, catequizando, statusDestino, dados.observacao());
             chamadaRepository.save(chamada);
         }
 

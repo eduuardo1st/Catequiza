@@ -21,8 +21,13 @@ public class TratadorDeErros {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, String>> tratarErro400(MethodArgumentNotValidException ex) {
+        String msg = ex.getFieldErrors().stream()
+                .map(err -> err.getDefaultMessage())
+                .filter(m -> m != null && !m.isBlank())
+                .findFirst()
+                .orElse("Preencha todos os campos obrigatórios corretamente.");
         return ResponseEntity.badRequest()
-                .body(Map.of("erro", "Preencha todos os campos obrigatórios corretamente.", "message", "Dados inválidos."));
+                .body(Map.of("erro", msg, "message", msg));
     }
 
     @ExceptionHandler(RuntimeException.class)

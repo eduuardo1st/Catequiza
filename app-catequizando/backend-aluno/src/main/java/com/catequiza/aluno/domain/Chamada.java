@@ -10,9 +10,13 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "chamada", uniqueConstraints = @UniqueConstraint(name = "uq_chamada_aula_aluno", columnNames = {"aula_id", "catequizando_matricula"}))
 public class Chamada {
+
+    public static final String STATUS_PRESENTE = "PRESENTE";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -30,6 +34,15 @@ public class Chamada {
     @Column(name = "presente", nullable = false)
     private Boolean presente;
 
+    @Column(name = "status_presenca", nullable = false, length = 20)
+    private String statusPresenca = STATUS_PRESENTE;
+
+    @Column(name = "registrado_em")
+    private LocalDateTime registradoEm;
+
+    @Column(name = "observacao")
+    private String observacao;
+
     public Chamada() {
     }
 
@@ -37,6 +50,8 @@ public class Chamada {
         this.aula = aula;
         this.catequizando = catequizando;
         this.presente = true;
+        this.statusPresenca = STATUS_PRESENTE;
+        this.registradoEm = LocalDateTime.now();
     }
 
     public Long getId() {
@@ -69,5 +84,29 @@ public class Chamada {
 
     public void setPresente(Boolean presente) {
         this.presente = presente;
+    }
+
+    public String getStatusPresenca() {
+        return statusPresenca;
+    }
+
+    public void setStatusPresenca(String statusPresenca) {
+        this.statusPresenca = statusPresenca;
+    }
+
+    public LocalDateTime getRegistradoEm() {
+        return registradoEm;
+    }
+
+    public void setRegistradoEm(LocalDateTime registradoEm) {
+        this.registradoEm = registradoEm;
+    }
+
+    public String getObservacao() {
+        return observacao;
+    }
+
+    public void setObservacao(String observacao) {
+        this.observacao = observacao;
     }
 }

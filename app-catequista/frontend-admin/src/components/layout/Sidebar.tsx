@@ -22,7 +22,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     { to: '/turmas', label: 'Turmas', icon: Layers },
     { to: '/catequizandos', label: 'Catequizandos', icon: Users },
     { to: '/matriculas', label: 'Matrículas', icon: UserPlus },
-    { to: '/aulas', label: 'Aulas & PIN', icon: Sparkles },
+    { to: '/aulas', label: 'Encontros & Frequência', icon: Sparkles },
     { to: '/fila-espera', label: 'Fila de Espera', icon: ClipboardList },
   ];
 
@@ -40,7 +40,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        {/* Marca Institucional + Brasão Paroquial */}
         <div className="px-5 py-4 border-b border-gold-500/20 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-11 h-11 rounded-xl bg-carmel-50 p-1 ring-1 ring-gold-400/50 shadow-sm flex items-center justify-center shrink-0">
@@ -69,7 +68,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           </button>
         </div>
 
-        {/* Links de Navegação */}
         <nav className="flex-1 px-3 py-5 space-y-1 overflow-y-auto" aria-label="Navegação principal">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-gold-300/75 px-3 mb-2.5">
             Gestão Paroquial
@@ -105,7 +103,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           })}
         </nav>
 
-        {/* Rodapé Institucional e Portal do Aluno */}
         <div className="p-4 border-t border-gold-500/20 space-y-3">
           <a
             href="https://catequiza-aluno.vercel.app/"

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { aulaService } from '../services/aulaService';
 import { AulaComDetalhes } from '../types/aula';
 import { ApiErrorAlert } from '../../../components/ApiErrorAlert';
@@ -57,9 +58,18 @@ export const EditarAulaModal: React.FC<EditarAulaModalProps> = ({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-carmel-950/60 backdrop-blur-[2px] animate-fadeIn">
-      <div className="relative w-full max-w-lg bg-white border border-carmel-200 rounded-2xl p-6 sm:p-7 shadow-modal space-y-5">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[70] m-0 h-[100dvh] flex items-center justify-center p-4 bg-carmel-950/60 backdrop-blur-[2px] animate-fadeIn"
+      onClick={() => !isSubmitting && onClose()}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Editar Encontro"
+    >
+      <div
+        className="relative w-full max-w-lg bg-white border border-carmel-200 rounded-2xl p-6 sm:p-7 shadow-modal space-y-5"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between border-b border-carmel-200 pb-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-carmel-100 text-carmel-800 border border-carmel-200 flex items-center justify-center">
@@ -68,12 +78,13 @@ export const EditarAulaModal: React.FC<EditarAulaModalProps> = ({
             <div>
               <h2 className="text-xl text-carmel-950 font-heading">Editar Encontro</h2>
               <p className="text-xs text-carmel-600">
-                {aula.nomeTurma || `Turma #${aula.idTurma}`} • PIN:{' '}
-                <strong className="font-mono text-gold-700">{aula.pin}</strong>
+                {aula.nomeTurma || `Turma #${aula.idTurma}`} •{' '}
+                {aula.isAtiva ? 'Sessão ao vivo' : 'Encontro encerrado'}
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="p-2 text-carmel-500 hover:text-carmel-950 rounded-lg hover:bg-carmel-100 transition-colors"
             aria-label="Fechar"
@@ -109,7 +120,7 @@ export const EditarAulaModal: React.FC<EditarAulaModalProps> = ({
               value={descricaoConteudo}
               onChange={(e) => setDescricaoConteudo(e.target.value)}
               placeholder="Descreva os temas abordados no encontro..."
-              className="w-full px-3.5 py-2.5 bg-carmel-50/70 border border-carmel-200 rounded-lg text-sm text-carmel-950 placeholder-carmel-400 focus:bg-white focus:border-gold-500 resize-none"
+              className="w-full px-3.5 py-2.5 bg-carmel-50/70 border border-carmel-200 rounded-lg text-sm text-carmel-950 placeholder-carmel-500 focus:bg-white focus:border-gold-500 resize-none"
             />
           </div>
 
@@ -142,6 +153,7 @@ export const EditarAulaModal: React.FC<EditarAulaModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

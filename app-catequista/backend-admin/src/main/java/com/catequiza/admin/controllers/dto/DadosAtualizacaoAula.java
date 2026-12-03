@@ -6,6 +6,10 @@ import java.time.LocalDate;
 public record DadosAtualizacaoAula(
         @NotNull Long id,
         LocalDate data,
-        String descricaoConteudo
+        String descricaoConteudo,
+        String status
 ) {
+    public DadosAtualizacaoAula(Long id, LocalDate data, String descricaoConteudo) {
+        this(id, data, descricaoConteudo, null);
+    }
 }

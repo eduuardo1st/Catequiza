@@ -2,13 +2,18 @@ package com.catequiza.admin.controllers.dto;
 
 import com.catequiza.admin.domain.Chamada;
 
+import java.time.LocalDateTime;
+
 public record DadosDetalhamentoChamada(
         Long id,
         Long idAula,
         Long idTurma,
         Long matriculaCatequizando,
         String nomeCatequizando,
-        Boolean presente
+        Boolean presente,
+        String statusPresenca,
+        LocalDateTime registradoEm,
+        String observacao
 ) {
     public DadosDetalhamentoChamada(Chamada chamada) {
         this(
@@ -19,7 +24,10 @@ public record DadosDetalhamentoChamada(
                         : null,
                 chamada.getCatequizando() != null ? chamada.getCatequizando().getMatricula() : null,
                 chamada.getCatequizando() != null ? chamada.getCatequizando().getNome() : null,
-                chamada.getPresente()
+                chamada.getPresente(),
+                chamada.getStatusPresenca(),
+                chamada.getRegistradoEm(),
+                chamada.getObservacao()
         );
     }
 }

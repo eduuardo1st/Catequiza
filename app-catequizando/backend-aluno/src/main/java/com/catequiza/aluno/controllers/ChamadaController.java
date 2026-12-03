@@ -21,11 +21,17 @@ import java.time.LocalDateTime;
 @CrossOrigin(origins = "*")
 public class ChamadaController {
 
+    private static final String ERRO_CHAMADA_ENCERRADA_OU_PIN_INVALIDO = "Chamada encerrada ou PIN inválido";
+
     private final AulaRepository aulaRepository;
     private final CatequizandoRepository catequizandoRepository;
     private final ChamadaRepository chamadaRepository;
 
-    public ChamadaController(AulaRepository aulaRepository, CatequizandoRepository catequizandoRepository, ChamadaRepository chamadaRepository) {
+    public ChamadaController(
+            AulaRepository aulaRepository,
+            CatequizandoRepository catequizandoRepository,
+            ChamadaRepository chamadaRepository
+    ) {
         this.aulaRepository = aulaRepository;
         this.catequizandoRepository = catequizandoRepository;
         this.chamadaRepository = chamadaRepository;
@@ -34,19 +40,32 @@ public class ChamadaController {
     @PostMapping
     @Transactional
     public ResponseEntity<String> registrar(@RequestBody @Valid DadosRegistroChamada dados) {
+        if (dados.pin() == null || dados.pin().isBlank()) {
+            throw new IllegalArgumentException(ERRO_CHAMADA_ENCERRADA_OU_PIN_INVALIDO);
+        }
+
         String pinNormalizado = dados.pin().trim().toUpperCase();
         var aula = aulaRepository.findByPin(pinNormalizado)
-                .orElseThrow(() -> new RuntimeException("PIN inválido ou aula não encontrada"));
+                .orElseThrow(() -> new IllegalArgumentException(ERRO_CHAMADA_ENCERRADA_OU_PIN_INVALIDO));
 
-        if (aula.getHorarioExpiracao() != null && LocalDateTime.now().isAfter(aula.getHorarioExpiracao())) {
-            throw new RuntimeException("PIN expirado");
+        if (!aula.isSessaoAberta()) {
+            throw new IllegalArgumentException(ERRO_CHAMADA_ENCERRADA_OU_PIN_INVALIDO);
         }
 
         var catequizando = catequizandoRepository.findById(dados.matriculaCatequizando())
-                .orElseThrow(() -> new RuntimeException("Matrícula não encontrada"));
+                .orElseThrow(() -> new IllegalArgumentException("Matrícula não encontrada"));
 
-        if (chamadaRepository.existsByAulaAndCatequizando(aula, catequizando)) {
-            throw new RuntimeException("Presença já registrada para este aluno nesta aula");
+        var existente = chamadaRepository.findByAulaAndCatequizando(aula, catequizando);
+        if (existente.isPresent()) {
+            var chamadaExistente = existente.get();
+            if (Boolean.TRUE.equals(chamadaExistente.getPresente())) {
+                throw new IllegalArgumentException("Presença já registrada para este aluno nesta aula");
+            }
+            chamadaExistente.setPresente(true);
+            chamadaExistente.setStatusPresenca(Chamada.STATUS_PRESENTE);
+            chamadaExistente.setRegistradoEm(LocalDateTime.now());
+            chamadaRepository.save(chamadaExistente);
+            return ResponseEntity.ok("Presença registrada com sucesso!");
         }
 
         var chamada = new Chamada(aula, catequizando);

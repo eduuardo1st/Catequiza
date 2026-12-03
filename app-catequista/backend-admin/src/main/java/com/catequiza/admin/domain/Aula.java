@@ -1,7 +1,7 @@
 package com.catequiza.admin.domain;
 
-import com.catequiza.admin.controllers.dto.DadosCadastroAula;
 import com.catequiza.admin.controllers.dto.DadosAtualizacaoAula;
+import com.catequiza.admin.controllers.dto.DadosCadastroAula;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -10,13 +10,16 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Entity
 @Table(name = "aula")
 public class Aula {
+
+    public static final String STATUS_AO_VIVO = "AO_VIVO";
+    public static final String STATUS_ENCERRADA = "ENCERRADA";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -39,14 +42,22 @@ public class Aula {
     @Column(name = "descricao_conteudo")
     private String descricaoConteudo;
 
+    @Column(name = "status", nullable = false, length = 20)
+    private String status = STATUS_AO_VIVO;
+
+    @Column(name = "encerrado_em")
+    private LocalDateTime encerradoEm;
+
     public Aula() {
     }
 
-    public Aula(DadosCadastroAula dados, Turma turma) {
+    public Aula(DadosCadastroAula dados, Turma turma, String pinTemporario) {
         this.turma = turma;
         this.data = dados.data();
         this.descricaoConteudo = dados.descricaoConteudo();
-        this.pin = UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+        this.pin = pinTemporario;
+        this.status = STATUS_AO_VIVO;
+        this.encerradoEm = null;
         if (dados.minutosValidade() != null && dados.minutosValidade() > 0) {
             this.horarioExpiracao = LocalDateTime.now().plusMinutes(dados.minutosValidade());
         } else {
@@ -54,8 +65,31 @@ public class Aula {
         }
     }
 
+    public boolean isAoVivo() {
+        if (!STATUS_AO_VIVO.equalsIgnoreCase(this.status) || this.pin == null || this.pin.isBlank()) {
+            return false;
+        }
+        return this.horarioExpiracao == null || LocalDateTime.now().isBefore(this.horarioExpiracao);
+    }
+
     public void encerrarSessao() {
-        this.horarioExpiracao = LocalDateTime.now().minusSeconds(1);
+        LocalDateTime agora = LocalDateTime.now();
+        this.status = STATUS_ENCERRADA;
+        this.pin = null;
+        this.encerradoEm = agora;
+        this.horarioExpiracao = agora;
+    }
+
+    public void encerrarPorExpiracaoSeNecessario() {
+        if (STATUS_AO_VIVO.equalsIgnoreCase(this.status)
+                && this.horarioExpiracao != null
+                && !LocalDateTime.now().isBefore(this.horarioExpiracao)) {
+            this.status = STATUS_ENCERRADA;
+            this.pin = null;
+            if (this.encerradoEm == null) {
+                this.encerradoEm = this.horarioExpiracao;
+            }
+        }
     }
 
     public void atualizarInformacoes(DadosAtualizacaoAula dados) {
@@ -64,6 +98,9 @@ public class Aula {
         }
         if (dados.descricaoConteudo() != null) {
             this.descricaoConteudo = dados.descricaoConteudo();
+        }
+        if (dados.status() != null && STATUS_ENCERRADA.equalsIgnoreCase(dados.status().trim())) {
+            encerrarSessao();
         }
     }
 
@@ -113,5 +150,21 @@ public class Aula {
 
     public void setDescricaoConteudo(String descricaoConteudo) {
         this.descricaoConteudo = descricaoConteudo;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public LocalDateTime getEncerradoEm() {
+        return encerradoEm;
+    }
+
+    public void setEncerradoEm(LocalDateTime encerradoEm) {
+        this.encerradoEm = encerradoEm;
     }
 }

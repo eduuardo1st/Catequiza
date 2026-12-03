@@ -222,7 +222,7 @@ async function carregarChamadasCompletas(
   });
 
   aulas.forEach((aula) => {
-    const seedPin = SEED_CHAMADAS_POR_PIN_CPF[aula.pin];
+    const seedPin = aula.pin ? SEED_CHAMADAS_POR_PIN_CPF[aula.pin] : undefined;
     if (seedPin) {
       Object.entries(seedPin).forEach(([cpf, presenteSeed]) => {
         const aluno = alunoPorCpf.get(cpf);
@@ -316,9 +316,10 @@ export const api = {
           return diffData !== 0 ? diffData : b.id - a.id;
         });
 
-      // Verifica se há aula com PIN ativo (não expirado e não encerrado)
       const aulaAoVivo = aulasDaTurma.find((a) => {
-        if (!a.horarioExpiracao || encerradasLocal.includes(a.id)) return false;
+        if (!a.pin || encerradasLocal.includes(a.id)) return false;
+        if (a.status && a.status !== 'AO_VIVO') return false;
+        if (!a.horarioExpiracao) return a.status === 'AO_VIVO';
         return new Date(a.horarioExpiracao).getTime() > agora;
       });
 
@@ -326,7 +327,6 @@ export const api = {
         ? chamadasData.filter((ch) => ch.idAula === aulaAoVivo.id && ch.presente).length
         : 0;
 
-      // Monta histórico real de encontros da turma
       const aulasHistorico: AulaHistorico[] = aulasDaTurma.map((aula) => {
         const chamadasDaAula = chamadasData.filter((ch) => ch.idAula === aula.id);
 
@@ -351,7 +351,6 @@ export const api = {
               nome: aluno.nome,
             }));
 
-          // Inclui também qualquer aluno marcado como faltante na chamada mesmo se não estiver na lista ativa
           chamadasDaAula
             .filter((ch) => !ch.presente)
             .forEach((ch) => {
@@ -371,7 +370,7 @@ export const api = {
           id: aula.id,
           data: formatarDataBR(aula.data),
           tema: aula.descricaoConteudo || 'Encontro Catequético',
-          descricao: `PIN da sessão: ${aula.pin}`,
+          descricao: aula.status === 'AO_VIVO' && aula.pin ? 'Sessão de chamada ao vivo' : 'Encontro encerrado',
           totalPresentes,
           totalFaltas,
           alunosFaltantes,
@@ -389,12 +388,12 @@ export const api = {
         sala: extrairSala(t.id, sacramento),
         bannerUrl: BANNERS_SACRAMENTO[sacramento] || BANNERS_SACRAMENTO['1ª Eucaristia'],
         totalAlunos: matriculasDaTurma.length,
-        aulaAtiva: aulaAoVivo
+        aulaAtiva: aulaAoVivo && aulaAoVivo.pin
           ? {
               id: aulaAoVivo.id,
               pin: aulaAoVivo.pin,
-              horarioExpiracao: aulaAoVivo.horarioExpiracao,
-              descricao: aulaAoVivo.descricaoConteudo,
+              horarioExpiracao: aulaAoVivo.horarioExpiracao || '',
+              descricao: aulaAoVivo.descricaoConteudo || '',
               presencasCount: presencasAulaAtiva,
             }
           : null,
