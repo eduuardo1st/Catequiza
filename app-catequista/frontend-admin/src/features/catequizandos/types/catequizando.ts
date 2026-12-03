@@ -23,6 +23,19 @@ export interface DadosAtualizacaoCatequizando {
   nome: string;
   telefone?: string;
   email?: string;
+  dataNascimento?: string | null;
+  cep?: string;
+  enderecoCompleto?: string;
+  nomePai?: string;
+  estadoCivilPai?: string;
+  telefonePai?: string;
+  nomeMae?: string;
+  estadoCivilMae?: string;
+  telefoneMae?: string;
+  batizado?: boolean;
+  urlCertidaoBatismo?: string;
+  primeiraComunhao?: boolean;
+  urlComprovanteComunhao?: string;
 }
 
 export interface DadosDetalhamentoCatequizando {

@@ -25,59 +25,79 @@
       </div>
     </div>
 
-    <nav class="nav-tabs" aria-label="Serviços do Portal do Aluno">
-      <button type="button" class="nav-tab active" onclick="switchTab('tab-pin', this)">
+    <nav class="nav-tabs" role="tablist" aria-label="Serviços do Portal do Aluno">
+      <button type="button" role="tab" aria-selected="true" class="nav-tab active" onclick="switchTab('tab-pin', this)">
         Presença por PIN
       </button>
-      <button type="button" class="nav-tab" onclick="switchTab('tab-frequencia', this)">
+      <button type="button" role="tab" aria-selected="false" class="nav-tab" onclick="switchTab('tab-frequencia', this)">
         Frequência
       </button>
-      <button type="button" class="nav-tab" onclick="switchTab('tab-fila', this)">
+      <button type="button" role="tab" aria-selected="false" class="nav-tab" onclick="switchTab('tab-fila', this)">
         Fila de Espera
       </button>
     </nav>
   </header>
 
-  <!-- ABA 1: PRESENÇA POR PIN -->
-  <main id="tab-pin" class="view active">
+  <div id="connection-banner" class="connection-banner" role="alert" style="display: none;">
+    <span>Não foi possível carregar os dados da paróquia. O servidor pode estar iniciando.</span>
+    <button type="button" class="btn-retry" onclick="carregarDadosIniciais()">Tentar novamente</button>
+  </div>
+
+  <main id="tab-pin" class="view active" role="tabpanel">
     <div class="public-view">
       <div class="public-header">
         <img src="Logo/brasao-carmo.png" alt="Brasão Paróquia Nossa Senhora do Carmo" class="public-emblem">
         <h1 class="public-title">Confirmar Presença</h1>
-        <p class="public-subtitle">Selecione seu nome e informe o código PIN exibido pelo catequista durante o encontro.</p>
+        <p class="public-subtitle">Selecione seu nome e informe o código PIN exibido pelo catequista enquanto o encontro estiver ao vivo.</p>
       </div>
 
-      <div class="search-card">
+      <form class="search-card" onsubmit="event.preventDefault(); registrarPresencaPin();">
         <div class="form-group">
-          <label class="form-label" for="pin-aluno-select">Catequizando (Nome / Matrícula)</label>
-          <select class="form-select" id="pin-aluno-select">
+          <label class="form-label" for="pin-aluno-filtro">Buscar catequizando</label>
+          <input
+            type="search"
+            class="form-input form-input-compact"
+            id="pin-aluno-filtro"
+            placeholder="Digite seu nome ou matrícula para filtrar..."
+            autocomplete="off"
+            oninput="filtrarSelectAlunos('pin-aluno-select', this.value)"
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="pin-aluno-select">Catequizando *</label>
+          <select class="form-select" id="pin-aluno-select" required>
             <option value="">Carregando catequizandos...</option>
           </select>
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="pin-code">Código PIN do Encontro</label>
+          <label class="form-label" for="pin-code">Código PIN do Encontro Ao Vivo *</label>
           <input
             type="text"
             class="form-input pin-input"
             id="pin-code"
-            placeholder="EUC401"
+            placeholder="AB34CD"
             maxlength="10"
             autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '')"
+            required
           >
+          <p class="field-hint">O PIN é temporário e funciona apenas durante a chamada aberta em sala.</p>
         </div>
 
-        <button type="button" class="btn-search" id="btn-registrar-pin" onclick="registrarPresencaPin()">
+        <button type="submit" class="btn-search" id="btn-registrar-pin">
           Confirmar Presença
         </button>
 
-        <div id="pin-feedback" class="feedback-box" style="display: none;"></div>
-      </div>
+        <div id="pin-feedback" class="feedback-box" role="status" aria-live="polite" style="display: none;"></div>
+      </form>
     </div>
   </main>
 
-  <!-- ABA 2: CONSULTAR FREQUÊNCIA -->
-  <section id="tab-frequencia" class="view">
+  <section id="tab-frequencia" class="view" role="tabpanel">
     <div class="public-view">
       <div class="public-header">
         <h1 class="public-title">Consulta de Frequência</h1>
@@ -86,9 +106,21 @@
 
       <div class="search-card">
         <div class="form-group">
+          <label class="form-label" for="freq-aluno-filtro">Buscar catequizando</label>
+          <input
+            type="search"
+            class="form-input form-input-compact"
+            id="freq-aluno-filtro"
+            placeholder="Digite o nome ou matrícula..."
+            autocomplete="off"
+            oninput="filtrarSelectAlunos('freq-aluno-select', this.value)"
+          >
+        </div>
+
+        <div class="form-group">
           <label class="form-label" for="freq-aluno-select">Selecione o Catequizando</label>
           <select class="form-select" id="freq-aluno-select" onchange="searchAbsences()">
-            <option value="">Selecione seu nome ou matrícula...</option>
+            <option value="">Carregando catequizandos...</option>
           </select>
         </div>
 
@@ -97,7 +129,7 @@
         </button>
       </div>
 
-      <div class="result-card result-hidden" id="result-card">
+      <div class="result-card result-hidden" id="result-card" aria-live="polite">
         <div class="result-header">
           <div class="result-avatar" id="result-avatar">C</div>
           <div>
@@ -133,25 +165,36 @@
     </div>
   </section>
 
-  <!-- ABA 3: FILA DE ESPERA -->
-  <section id="tab-fila" class="view">
+  <section id="tab-fila" class="view" role="tabpanel">
     <div class="public-view">
       <div class="public-header">
         <h1 class="public-title">Fila de Espera Sacramental</h1>
         <p class="public-subtitle">Solicite vaga para o próximo ciclo de Batismo, 1ª Eucaristia, Crisma ou Perseverança.</p>
       </div>
 
-      <div class="search-card">
+      <form class="search-card" onsubmit="event.preventDefault(); solicitarFilaEspera();">
         <div class="form-group">
-          <label class="form-label" for="fila-aluno-select">Catequizando</label>
-          <select class="form-select" id="fila-aluno-select">
-            <option value="">Selecione seu nome ou matrícula...</option>
+          <label class="form-label" for="fila-aluno-filtro">Buscar catequizando</label>
+          <input
+            type="search"
+            class="form-input form-input-compact"
+            id="fila-aluno-filtro"
+            placeholder="Digite o nome ou matrícula..."
+            autocomplete="off"
+            oninput="filtrarSelectAlunos('fila-aluno-select', this.value)"
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="fila-aluno-select">Catequizando *</label>
+          <select class="form-select" id="fila-aluno-select" required>
+            <option value="">Carregando catequizandos...</option>
           </select>
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="fila-sacramento">Sacramento Desejado</label>
-          <select class="form-select" id="fila-sacramento">
+          <label class="form-label" for="fila-sacramento">Sacramento Desejado *</label>
+          <select class="form-select" id="fila-sacramento" required>
             <option value="Batismo">Batismo</option>
             <option value="1ª Eucaristia">1ª Eucaristia</option>
             <option value="Crisma">Crisma</option>
@@ -159,12 +202,12 @@
           </select>
         </div>
 
-        <button type="button" class="btn-search" id="btn-enviar-fila" onclick="solicitarFilaEspera()">
+        <button type="submit" class="btn-search" id="btn-enviar-fila">
           Enviar Solicitação de Vaga
         </button>
 
-        <div id="fila-feedback" class="feedback-box" style="display: none;"></div>
-      </div>
+        <div id="fila-feedback" class="feedback-box" role="status" aria-live="polite" style="display: none;"></div>
+      </form>
     </div>
   </section>
 
@@ -184,69 +227,149 @@
 
     function switchTab(tabId, btn) {
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-      document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.nav-tab').forEach(t => {
+        t.classList.remove('active');
+        t.setAttribute('aria-selected', 'false');
+      });
       document.getElementById(tabId).classList.add('active');
       btn.classList.add('active');
+      btn.setAttribute('aria-selected', 'true');
+    }
+
+    function mostrarFeedback(elementId, tipo, texto) {
+      const box = document.getElementById(elementId);
+      if (!box) return;
+      box.className = 'feedback-box ' + tipo;
+      box.textContent = texto;
+      box.style.display = 'flex';
+    }
+
+    function aulaEstaAoVivo(aula) {
+      if (!aula || !aula.pin || !String(aula.pin).trim()) return false;
+      if (aula.status && String(aula.status).toUpperCase() !== 'AO_VIVO') return false;
+      if (aula.encerradoEm) return false;
+      if (aula.horarioExpiracao) {
+        const expira = new Date(aula.horarioExpiracao).getTime();
+        if (!Number.isNaN(expira) && expira <= Date.now()) return false;
+      }
+      return true;
     }
 
     async function carregarDadosIniciais() {
+      const banner = document.getElementById('connection-banner');
+      if (banner) banner.style.display = 'none';
+
       try {
         const [catRes, turRes, matRes, aulRes, chaRes] = await Promise.all([
-          fetch(`${API_URL}/catequizandos`).then(r => r.ok ? r.json() : []),
-          fetch(`${API_URL}/turmas`).then(r => r.ok ? r.json() : []),
-          fetch(`${API_URL}/matriculas`).then(r => r.ok ? r.json() : []),
-          fetch(`${API_URL}/aulas`).then(r => r.ok ? r.json() : []),
-          fetch(`${API_URL}/chamadas`).then(r => r.ok ? r.json() : []).catch(() => [])
+          fetch(`${API_URL}/catequizandos`),
+          fetch(`${API_URL}/turmas`),
+          fetch(`${API_URL}/matriculas`),
+          fetch(`${API_URL}/aulas`),
+          fetch(`${API_URL}/chamadas`).catch(() => null)
         ]);
 
-        dbCatequizandos = Array.isArray(catRes) ? catRes : [];
-        dbTurmas = Array.isArray(turRes) ? turRes : [];
-        dbMatriculas = Array.isArray(matRes) ? matRes : [];
-        dbAulas = Array.isArray(aulRes) ? aulRes : [];
-        dbChamadas = Array.isArray(chaRes) ? chaRes : [];
+        if (!catRes.ok) {
+          throw new Error('Falha ao carregar catequizandos');
+        }
 
-        popularSelectAlunos('pin-aluno-select');
-        popularSelectAlunos('freq-aluno-select');
-        popularSelectAlunos('fila-aluno-select');
+        const [catData, turData, matData, aulData, chaData] = await Promise.all([
+          catRes.json(),
+          turRes.ok ? turRes.json() : [],
+          matRes.ok ? matRes.json() : [],
+          aulRes.ok ? aulRes.json() : [],
+          chaRes && chaRes.ok ? chaRes.json() : []
+        ]);
+
+        dbCatequizandos = (Array.isArray(catData) ? catData : []).sort((a, b) =>
+          (a.nome || '').localeCompare(b.nome || '', 'pt-BR')
+        );
+        dbTurmas = Array.isArray(turData) ? turData : [];
+        dbMatriculas = Array.isArray(matData) ? matData : [];
+        dbAulas = Array.isArray(aulData) ? aulData : [];
+        dbChamadas = Array.isArray(chaData) ? chaData : [];
+
+        popularSelectAlunos('pin-aluno-select', dbCatequizandos);
+        popularSelectAlunos('freq-aluno-select', dbCatequizandos);
+        popularSelectAlunos('fila-aluno-select', dbCatequizandos);
       } catch (e) {
-        console.error('Erro ao conectar com o backend:', e);
+        if (banner) banner.style.display = 'flex';
+        ['pin-aluno-select', 'freq-aluno-select', 'fila-aluno-select'].forEach(id => {
+          const sel = document.getElementById(id);
+          if (sel) sel.innerHTML = '<option value="">Indisponível no momento</option>';
+        });
       }
     }
 
-    function popularSelectAlunos(selectId) {
+    function popularSelectAlunos(selectId, lista) {
       const sel = document.getElementById(selectId);
       if (!sel) return;
-      sel.innerHTML = '<option value="">Selecione o catequizando...</option>';
-      dbCatequizandos.forEach(c => {
+      const valorAtual = sel.value;
+      sel.innerHTML = '';
+
+      const optPadrao = document.createElement('option');
+      optPadrao.value = '';
+      optPadrao.textContent = lista.length === 0
+        ? 'Nenhum catequizando encontrado'
+        : 'Selecione seu nome...';
+      sel.appendChild(optPadrao);
+
+      lista.forEach(c => {
         const opt = document.createElement('option');
         opt.value = c.matricula;
-        opt.textContent = `${c.nome} (Matrícula #${c.matricula})`;
+        opt.textContent = `${c.nome} — Matrícula #${c.matricula}`;
         sel.appendChild(opt);
       });
+
+      if (valorAtual && lista.some(c => String(c.matricula) === String(valorAtual))) {
+        sel.value = valorAtual;
+      }
+    }
+
+    function filtrarSelectAlunos(selectId, termo) {
+      const q = (termo || '').trim().toLowerCase();
+      const filtrados = !q
+        ? dbCatequizandos
+        : dbCatequizandos.filter(c =>
+            (c.nome && c.nome.toLowerCase().includes(q)) ||
+            String(c.matricula).includes(q)
+          );
+      popularSelectAlunos(selectId, filtrados);
     }
 
     async function registrarPresencaPin() {
       const matricula = Number(document.getElementById('pin-aluno-select').value);
-      const pin = document.getElementById('pin-code').value.trim().toUpperCase();
-      const feedback = document.getElementById('pin-feedback');
+      const pinInput = document.getElementById('pin-code');
+      const pin = pinInput.value.trim().toUpperCase();
+      const btn = document.getElementById('btn-registrar-pin');
 
       if (!matricula || !pin) {
-        feedback.className = 'feedback-box danger';
-        feedback.textContent = 'Selecione seu nome e digite o código PIN da aula.';
-        feedback.style.display = 'flex';
+        mostrarFeedback('pin-feedback', 'danger', 'Selecione seu nome e digite o código PIN do encontro.');
         return;
       }
 
-      const aula = dbAulas.find(a => a.pin && a.pin.toUpperCase() === pin);
-      if (!aula) {
-        feedback.className = 'feedback-box danger';
-        feedback.textContent = 'PIN não encontrado. Verifique o código projetado pelo catequista.';
-        feedback.style.display = 'flex';
-        return;
-      }
+      btn.disabled = true;
+      btn.textContent = 'Confirmando presença...';
 
       try {
-        await fetch(`${API_URL}/chamadas`, {
+        const aulasAtualizadasRes = await fetch(`${API_URL}/aulas`).catch(() => null);
+        if (aulasAtualizadasRes && aulasAtualizadasRes.ok) {
+          const novasAulas = await aulasAtualizadasRes.json();
+          if (Array.isArray(novasAulas)) {
+            dbAulas = novasAulas;
+          }
+        }
+
+        const aula = dbAulas.find(a => a.pin && String(a.pin).toUpperCase() === pin);
+        if (!aula || !aulaEstaAoVivo(aula)) {
+          mostrarFeedback(
+            'pin-feedback',
+            'danger',
+            'Chamada encerrada ou PIN inválido. Confira o código ativo com o catequista.'
+          );
+          return;
+        }
+
+        const res = await fetch(`${API_URL}/chamadas`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -255,19 +378,41 @@
             presente: true
           })
         });
-      } catch (e) {
-        // Fallback registrado
-      }
 
-      feedback.className = 'feedback-box success';
-      feedback.innerHTML = `Presença confirmada com sucesso no encontro: <strong>${aula.descricaoConteudo || aula.pin}</strong>.`;
-      feedback.style.display = 'flex';
-      document.getElementById('pin-code').value = '';
+        if (!res.ok) {
+          let mensagemErro = 'Chamada encerrada ou PIN inválido.';
+          try {
+            const erroBody = await res.json();
+            mensagemErro = erroBody.message || erroBody.erro || mensagemErro;
+          } catch (_) {
+          }
+          mostrarFeedback('pin-feedback', 'danger', mensagemErro);
+          return;
+        }
+
+        const tema = aula.descricaoConteudo || 'Encontro de Catequese';
+        mostrarFeedback('pin-feedback', 'success', `Presença confirmada com sucesso no encontro: ${tema}.`);
+        pinInput.value = '';
+        await carregarDadosIniciais();
+      } catch (e) {
+        mostrarFeedback(
+          'pin-feedback',
+          'danger',
+          'Não foi possível conectar ao servidor para registrar sua presença. Tente novamente.'
+        );
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Confirmar Presença';
+      }
     }
 
     function searchAbsences() {
       const matricula = Number(document.getElementById('freq-aluno-select').value);
-      if (!matricula) return;
+      const resultCard = document.getElementById('result-card');
+      if (!matricula) {
+        resultCard.classList.add('result-hidden');
+        return;
+      }
 
       const aluno = dbCatequizandos.find(c => c.matricula === matricula);
       if (!aluno) return;
@@ -276,10 +421,13 @@
         || dbMatriculas.find(m => m.matriculaCatequizando === matricula);
       const turma = vinculo ? dbTurmas.find(t => t.id === vinculo.idTurma) : null;
 
-      const chamadasAluno = dbChamadas.filter(ch => ch.matriculaCatequizando === matricula);
-      const presences = chamadasAluno.length > 0
-        ? chamadasAluno.filter(ch => ch.presente).length
-        : (turma ? dbAulas.filter(a => a.idTurma === turma.id).length : 0);
+      const aulasTurma = turma ? dbAulas.filter(a => a.idTurma === turma.id) : [];
+      const aulasIds = new Set(aulasTurma.map(a => a.id));
+      const chamadasAluno = dbChamadas.filter(
+        ch => ch.matriculaCatequizando === matricula && (aulasIds.size === 0 || aulasIds.has(ch.idAula))
+      );
+
+      const presences = chamadasAluno.filter(ch => ch.presente).length;
       const absences = chamadasAluno.filter(ch => !ch.presente).length;
       const limit = 5;
 
@@ -287,54 +435,60 @@
       const pct = total > 0 ? Math.round((presences / total) * 100) : 100;
       const progressPct = Math.min((absences / limit) * 100, 100);
 
-      document.getElementById('result-avatar').textContent = aluno.nome.charAt(0);
-      document.getElementById('result-name').textContent = `${aluno.nome} (#${aluno.matricula})`;
+      document.getElementById('result-avatar').textContent = (aluno.nome || 'C').charAt(0).toUpperCase();
+      document.getElementById('result-name').textContent = `${aluno.nome} — Matrícula #${aluno.matricula}`;
       document.getElementById('result-class').textContent = turma
-        ? `Turma: ${turma.nomeTurma} (${turma.anoLetivo})`
+        ? `${turma.nomeTurma} (${turma.anoLetivo})`
         : 'Sem turma ativa vinculada';
       document.getElementById('result-absences').textContent = absences;
       document.getElementById('result-presences').textContent = presences;
-      document.getElementById('result-percentage').textContent = pct + '%';
+      document.getElementById('result-percentage').textContent = total > 0 ? `${pct}%` : '—';
       document.getElementById('result-limit-text').textContent = absences;
 
       const progressBar = document.getElementById('result-progress');
-      progressBar.style.width = progressPct + '%';
+      progressBar.style.width = `${progressPct}%`;
       progressBar.className = 'progress-fill';
       if (progressPct >= 80) progressBar.classList.add('danger');
       else if (progressPct >= 40) progressBar.classList.add('warning');
       else progressBar.classList.add('safe');
 
       const warning = document.getElementById('result-warning');
-      if (absences === 0) {
-        warning.style.display = 'none';
+      if (total === 0) {
+        warning.className = 'feedback-box warn';
+        warning.textContent = 'Ainda não há registros de frequência lançados para este catequizando.';
+        warning.style.display = 'flex';
+      } else if (absences === 0) {
+        warning.className = 'feedback-box success';
+        warning.textContent = 'Excelente frequência: nenhuma falta registrada neste ciclo.';
+        warning.style.display = 'flex';
       } else if (absences >= limit) {
         warning.className = 'feedback-box danger';
-        warning.innerHTML = `Limite crítico atingido: <strong>${absences} faltas</strong> registradas no ciclo.`;
+        warning.textContent = `Limite crítico atingido: ${absences} faltas registradas no ciclo. Procure o catequista.`;
         warning.style.display = 'flex';
       } else {
         warning.className = 'feedback-box warn';
-        warning.innerHTML = `Atenção: o catequizando possui <strong>${absences} falta(s)</strong> de um limite de ${limit}.`;
+        warning.textContent = `Atenção: o catequizando possui ${absences} ${absences === 1 ? 'falta' : 'faltas'} de um limite de ${limit}.`;
         warning.style.display = 'flex';
       }
 
       const absStat = document.getElementById('result-absences');
       absStat.className = 'stat-value' + (absences >= 3 ? ' danger' : '');
 
-      const resultCard = document.getElementById('result-card');
       resultCard.classList.remove('result-hidden');
     }
 
     async function solicitarFilaEspera() {
       const matricula = Number(document.getElementById('fila-aluno-select').value);
       const sacramento = document.getElementById('fila-sacramento').value;
-      const feedback = document.getElementById('fila-feedback');
+      const btn = document.getElementById('btn-enviar-fila');
 
       if (!matricula) {
-        feedback.className = 'feedback-box danger';
-        feedback.textContent = 'Selecione o catequizando para enviar a solicitação.';
-        feedback.style.display = 'flex';
+        mostrarFeedback('fila-feedback', 'danger', 'Selecione o catequizando para enviar a solicitação.');
         return;
       }
+
+      btn.disabled = true;
+      btn.textContent = 'Enviando solicitação...';
 
       try {
         const res = await fetch(`${API_URL}/fila-espera`, {
@@ -346,19 +500,32 @@
           })
         });
 
-        if (res.ok) {
-          feedback.className = 'feedback-box success';
-          feedback.innerHTML = `Solicitação para <strong>${sacramento}</strong> registrada com sucesso na secretaria paroquial.`;
-          feedback.style.display = 'flex';
+        if (!res.ok) {
+          let mensagem = 'Não foi possível registrar a solicitação na fila de espera.';
+          try {
+            const errData = await res.json();
+            mensagem = errData.message || errData.erro || mensagem;
+          } catch (_) {
+          }
+          mostrarFeedback('fila-feedback', 'danger', mensagem);
           return;
         }
-      } catch (e) {
-        // fallback message
-      }
 
-      feedback.className = 'feedback-box warn';
-      feedback.innerHTML = `Solicitação para <strong>${sacramento}</strong> encaminhada para triagem paroquial.`;
-      feedback.style.display = 'flex';
+        mostrarFeedback(
+          'fila-feedback',
+          'success',
+          `Solicitação para ${sacramento} registrada com sucesso na secretaria paroquial.`
+        );
+      } catch (e) {
+        mostrarFeedback(
+          'fila-feedback',
+          'danger',
+          'Sem conexão com o servidor no momento. Tente enviar novamente em instantes.'
+        );
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Enviar Solicitação de Vaga';
+      }
     }
 
     carregarDadosIniciais();

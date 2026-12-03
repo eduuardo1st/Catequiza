@@ -13,13 +13,18 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     <header className="h-16 bg-white/95 backdrop-blur-sm border-b border-carmel-200 flex items-center justify-between px-4 sm:px-6 shrink-0 z-20">
       <div className="flex items-center gap-3 min-w-0">
         <button
+          type="button"
           onClick={onToggleSidebar}
           className="lg:hidden p-2 text-carmel-700 hover:text-carmel-950 rounded-lg hover:bg-carmel-100 transition-colors"
-          title="Alternar Menu"
-          aria-label="Alternar Menu"
+          title="Alternar menu"
+          aria-label="Abrir menu de navegação"
         >
           <Menu className="w-5 h-5" />
         </button>
+
+        <div className="sm:hidden text-xs font-semibold text-carmel-900 truncate">
+          Paróquia N. Sra. do Carmo
+        </div>
 
         <div className="hidden sm:flex items-center gap-2 text-xs text-carmel-600 truncate">
           <span className="font-medium text-gold-700">Arquidiocese de Brasília</span>
@@ -44,8 +49,10 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
         </div>
 
         <button
+          type="button"
           onClick={logout}
-          title="Encerrar Sessão"
+          title="Encerrar sessão"
+          aria-label="Encerrar sessão"
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-carmel-50 hover:bg-red-50 text-carmel-700 hover:text-red-700 border border-carmel-200 hover:border-red-200 text-xs font-semibold transition-colors"
         >
           <LogOut className="w-3.5 h-3.5" />

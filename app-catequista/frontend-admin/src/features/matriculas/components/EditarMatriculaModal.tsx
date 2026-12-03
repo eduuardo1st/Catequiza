@@ -1,17 +1,35 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { matriculaService } from '../services/matriculaService';
 import { MatriculaComDetalhes } from '../types/matricula';
 import { DadosDetalhamentoTurma } from '../../turmas/types/turma';
 import { ApiErrorAlert } from '../../../components/ApiErrorAlert';
-import { X, RefreshCw, ArrowRightLeft, CheckCircle2, Loader2, Save } from 'lucide-react';
+import { useBodyScrollLock } from '../../../hooks/useBodyScrollLock';
+import {
+  X,
+  RefreshCw,
+  ArrowRightLeft,
+  CheckCircle2,
+  Loader2,
+  Save,
+  AlertTriangle,
+} from 'lucide-react';
 
 interface EditarMatriculaModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (mensagem: string) => void;
   matricula: MatriculaComDetalhes | null;
   turmas: DadosDetalhamentoTurma[];
+  matriculasExistentes: MatriculaComDetalhes[];
 }
+
+const ROTULO_STATUS: Record<string, string> = {
+  ATIVA: 'Ativa',
+  TRANCADA: 'Trancada',
+  CONCLUIDA: 'Concluída',
+  TRANSFERIDA: 'Transferida',
+};
 
 export const EditarMatriculaModal: React.FC<EditarMatriculaModalProps> = ({
   isOpen,
@@ -19,6 +37,7 @@ export const EditarMatriculaModal: React.FC<EditarMatriculaModalProps> = ({
   onSuccess,
   matricula,
   turmas,
+  matriculasExistentes,
 }) => {
   const [modo, setModo] = useState<'STATUS' | 'TRANSFERIR'>('STATUS');
   const [novoStatus, setNovoStatus] = useState<string>('ATIVA');
@@ -26,7 +45,9 @@ export const EditarMatriculaModal: React.FC<EditarMatriculaModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [erro, setErro] = useState<any>(null);
 
-  React.useEffect(() => {
+  useBodyScrollLock(isOpen && Boolean(matricula));
+
+  useEffect(() => {
     if (matricula) {
       setNovoStatus(matricula.statusMatricula || 'ATIVA');
       setModo('STATUS');
@@ -34,6 +55,27 @@ export const EditarMatriculaModal: React.FC<EditarMatriculaModalProps> = ({
       setErro(null);
     }
   }, [matricula]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isSubmitting) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, isSubmitting, onClose]);
+
+  const jaAtivoNaTurmaDestino = useMemo(() => {
+    if (!matricula || !novaTurmaId) return false;
+    return matriculasExistentes.some(
+      (m) =>
+        m.matriculaCatequizando === matricula.matriculaCatequizando &&
+        m.idTurma === Number(novaTurmaId) &&
+        m.statusMatricula === 'ATIVA'
+    );
+  }, [matriculasExistentes, matricula, novaTurmaId]);
 
   if (!isOpen || !matricula) return null;
 
@@ -47,7 +89,9 @@ export const EditarMatriculaModal: React.FC<EditarMatriculaModalProps> = ({
         id: matricula.id,
         statusMatricula: novoStatus,
       });
-      onSuccess();
+      onSuccess(
+        `Situação da matrícula atualizada para ${ROTULO_STATUS[novoStatus] || novoStatus}.`
+      );
       onClose();
     } catch (err: any) {
       setErro(err);
@@ -70,6 +114,11 @@ export const EditarMatriculaModal: React.FC<EditarMatriculaModalProps> = ({
       return;
     }
 
+    if (jaAtivoNaTurmaDestino) {
+      setErro('Este catequizando já possui matrícula ativa na turma de destino selecionada.');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       await matriculaService.atualizar({
@@ -83,7 +132,7 @@ export const EditarMatriculaModal: React.FC<EditarMatriculaModalProps> = ({
         statusMatricula: 'ATIVA',
       });
 
-      onSuccess();
+      onSuccess('Catequizando transferido de turma com sucesso.');
       onClose();
     } catch (err: any) {
       setErro(err);
@@ -92,9 +141,18 @@ export const EditarMatriculaModal: React.FC<EditarMatriculaModalProps> = ({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-carmel-950/60 backdrop-blur-[2px] animate-fadeIn">
-      <div className="relative w-full max-w-lg bg-white border border-carmel-200 rounded-2xl p-6 sm:p-7 shadow-modal space-y-5">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[70] m-0 h-[100dvh] flex items-center justify-center p-4 bg-carmel-950/60 backdrop-blur-[2px] animate-fadeIn"
+      onClick={() => !isSubmitting && onClose()}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Gerenciar Matrícula"
+    >
+      <div
+        className="relative w-full max-w-lg bg-white border border-carmel-200 rounded-2xl p-6 sm:p-7 shadow-modal space-y-5"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between border-b border-carmel-200 pb-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-carmel-100 text-carmel-800 border border-carmel-200 flex items-center justify-center">
@@ -106,7 +164,7 @@ export const EditarMatriculaModal: React.FC<EditarMatriculaModalProps> = ({
             </div>
             <div>
               <h2 className="text-xl text-carmel-950 font-heading">
-                {modo === 'STATUS' ? 'Alterar Status da Matrícula' : 'Transferir de Turma'}
+                {modo === 'STATUS' ? 'Alterar Situação da Matrícula' : 'Transferir de Turma'}
               </h2>
               <p className="text-xs text-carmel-600">
                 {matricula.nomeCatequizando || `Catequizando #${matricula.matriculaCatequizando}`}
@@ -114,9 +172,11 @@ export const EditarMatriculaModal: React.FC<EditarMatriculaModalProps> = ({
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 text-carmel-500 hover:text-carmel-950 rounded-lg hover:bg-carmel-100 transition-colors"
-            aria-label="Fechar"
+            disabled={isSubmitting}
+            className="p-2 text-carmel-500 hover:text-carmel-950 rounded-lg hover:bg-carmel-100 transition-colors disabled:opacity-40"
+            aria-label="Fechar modal"
           >
             <X className="w-5 h-5" />
           </button>
@@ -125,7 +185,10 @@ export const EditarMatriculaModal: React.FC<EditarMatriculaModalProps> = ({
         <div className="flex gap-1.5 p-1 bg-carmel-50 rounded-xl border border-carmel-200 text-xs font-semibold">
           <button
             type="button"
-            onClick={() => setModo('STATUS')}
+            onClick={() => {
+              setModo('STATUS');
+              setErro(null);
+            }}
             className={`flex-1 py-2 px-3 rounded-lg transition-colors flex items-center justify-center gap-2 ${
               modo === 'STATUS'
                 ? 'bg-carmel-800 text-carmel-50 shadow-sm'
@@ -137,7 +200,10 @@ export const EditarMatriculaModal: React.FC<EditarMatriculaModalProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => setModo('TRANSFERIR')}
+            onClick={() => {
+              setModo('TRANSFERIR');
+              setErro(null);
+            }}
             className={`flex-1 py-2 px-3 rounded-lg transition-colors flex items-center justify-center gap-2 ${
               modo === 'TRANSFERIR'
                 ? 'bg-carmel-800 text-carmel-50 shadow-sm'
@@ -162,7 +228,9 @@ export const EditarMatriculaModal: React.FC<EditarMatriculaModalProps> = ({
               </div>
               <div className="text-carmel-600">
                 Situação atual:{' '}
-                <span className="font-semibold text-gold-700">{matricula.statusMatricula}</span>
+                <span className="font-semibold text-gold-700">
+                  {ROTULO_STATUS[matricula.statusMatricula] || matricula.statusMatricula}
+                </span>
               </div>
             </div>
 
@@ -177,10 +245,10 @@ export const EditarMatriculaModal: React.FC<EditarMatriculaModalProps> = ({
                 className="w-full px-3.5 py-2.5 bg-carmel-50/70 border border-carmel-200 rounded-lg text-sm text-carmel-950 focus:bg-white focus:border-gold-500"
                 required
               >
-                <option value="ATIVA">ATIVA (Participando dos encontros)</option>
-                <option value="TRANCADA">TRANCADA (Afastamento temporário)</option>
-                <option value="CONCLUIDA">CONCLUÍDA (Ciclo pastoral finalizado)</option>
-                <option value="TRANSFERIDA">TRANSFERIDA (Transferido de turma/paróquia)</option>
+                <option value="ATIVA">Ativa — Participando dos encontros</option>
+                <option value="TRANCADA">Trancada — Afastamento temporário</option>
+                <option value="CONCLUIDA">Concluída — Ciclo pastoral finalizado</option>
+                <option value="TRANSFERIDA">Transferida — Transferido de turma ou paróquia</option>
               </select>
             </div>
 
@@ -222,7 +290,7 @@ export const EditarMatriculaModal: React.FC<EditarMatriculaModalProps> = ({
                 </strong>
               </div>
               <p className="text-[11px] text-carmel-600 mt-1">
-                A matrícula atual será marcada como <strong>TRANSFERIDA</strong> e uma nova
+                A matrícula atual será marcada como <strong>Transferida</strong> e uma nova
                 matrícula ativa será criada na turma escolhida.
               </p>
             </div>
@@ -243,11 +311,20 @@ export const EditarMatriculaModal: React.FC<EditarMatriculaModalProps> = ({
                   .filter((t) => t.id !== matricula.idTurma)
                   .map((t) => (
                     <option key={t.id} value={t.id}>
-                      {t.nomeTurma} (Ano {t.anoLetivo} • ID #{t.id})
+                      {t.nomeTurma} ({t.anoLetivo})
                     </option>
                   ))}
               </select>
             </div>
+
+            {jaAtivoNaTurmaDestino && (
+              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
+                <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                <span>
+                  Este catequizando já possui matrícula <strong>Ativa</strong> na turma selecionada.
+                </span>
+              </div>
+            )}
 
             <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-carmel-200">
               <button
@@ -260,7 +337,7 @@ export const EditarMatriculaModal: React.FC<EditarMatriculaModalProps> = ({
               </button>
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || jaAtivoNaTurmaDestino}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-carmel-800 hover:bg-carmel-700 text-carmel-50 font-semibold text-xs transition-colors shadow-sm disabled:opacity-50"
               >
                 {isSubmitting ? (
@@ -279,6 +356,7 @@ export const EditarMatriculaModal: React.FC<EditarMatriculaModalProps> = ({
           </form>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

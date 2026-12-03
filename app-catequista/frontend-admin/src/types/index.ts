@@ -24,10 +24,13 @@ export interface Turma {
 export interface AulaHistorico {
   id: number;
   data: string;
+  dataIso?: string;
   tema: string;
-  descricao?: string;
+  status?: 'AO_VIVO' | 'ENCERRADA';
+  totalMatriculados: number;
   totalPresentes: number;
   totalFaltas: number;
+  taxaPresenca: number;
   alunosFaltantes: {
     matricula: number;
     nome: string;
@@ -41,6 +44,19 @@ export interface Catequizando {
   cpf?: string | null;
   telefone?: string | null;
   email?: string | null;
+  dataNascimento?: string | null;
+  cep?: string | null;
+  enderecoCompleto?: string | null;
+  nomePai?: string | null;
+  estadoCivilPai?: string | null;
+  telefonePai?: string | null;
+  nomeMae?: string | null;
+  estadoCivilMae?: string | null;
+  telefoneMae?: string | null;
+  batizado?: boolean;
+  urlCertidaoBatismo?: string | null;
+  primeiraComunhao?: boolean;
+  urlComprovanteComunhao?: string | null;
   statusMatricula?: 'ATIVA' | 'TRANCADA' | 'TRANSFERIDA';
   presencaNaAula?: boolean;
   origemPresenca?: 'PIN' | 'MANUAL' | 'NENHUMA';

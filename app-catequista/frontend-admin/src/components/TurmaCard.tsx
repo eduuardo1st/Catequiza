@@ -5,12 +5,12 @@ import { Users, Clock, MapPin, Radio, KeyRound, Trash2, Loader2, Church } from '
 interface TurmaCardProps {
   turma: Turma;
   onOpen: (turma: Turma) => void;
-  onDelete?: (id: number, nome: string) => void;
+  onDelete?: (turma: Turma) => void;
   isDeleting?: boolean;
 }
 
 export const TurmaCard: React.FC<TurmaCardProps> = ({ turma, onOpen, onDelete, isDeleting }) => {
-  const isAulaAtiva = !!turma.aulaAtiva;
+  const isAulaAtiva = Boolean(turma.aulaAtiva && turma.aulaAtiva.pin);
   const [imgError, setImgError] = useState(false);
 
   return (
@@ -24,7 +24,7 @@ export const TurmaCard: React.FC<TurmaCardProps> = ({ turma, onOpen, onDelete, i
           onOpen(turma);
         }
       }}
-      className="group relative bg-white hover:bg-white border border-carmel-200 hover:border-gold-500 rounded-xl overflow-hidden shadow-card hover:shadow-card-hover transition-all duration-200 cursor-pointer flex flex-col"
+      className="group relative bg-white border border-carmel-200 hover:border-gold-500 rounded-xl overflow-hidden shadow-card hover:shadow-card-hover transition-all duration-200 cursor-pointer flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500/60"
     >
       <div className="relative h-40 w-full overflow-hidden bg-carmel-900">
         {!imgError && turma.bannerUrl ? (
@@ -48,7 +48,7 @@ export const TurmaCard: React.FC<TurmaCardProps> = ({ turma, onOpen, onDelete, i
           </span>
 
           {isAulaAtiva && (
-            <span className="px-2.5 py-1 text-[11px] font-bold rounded-md bg-emerald-700 text-white flex items-center gap-1.5 shadow-sm">
+            <span className="px-2.5 py-1 text-[11px] font-bold rounded-md bg-emerald-700 text-white flex items-center gap-1.5 shadow-sm tabular-nums">
               <Radio className="w-3 h-3 animate-pulse" />
               AO VIVO: {turma.aulaAtiva?.pin}
             </span>
@@ -57,7 +57,9 @@ export const TurmaCard: React.FC<TurmaCardProps> = ({ turma, onOpen, onDelete, i
 
         <div className="absolute bottom-3 right-3 flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/95 border border-carmel-200 text-xs font-semibold text-carmel-900 tabular-nums shadow-sm">
           <Users className="w-3.5 h-3.5 text-gold-700" />
-          <span>{turma.totalAlunos} catequizandos</span>
+          <span>
+            {turma.totalAlunos} {turma.totalAlunos === 1 ? 'catequizando' : 'catequizandos'}
+          </span>
         </div>
       </div>
 
@@ -84,7 +86,7 @@ export const TurmaCard: React.FC<TurmaCardProps> = ({ turma, onOpen, onDelete, i
         </div>
 
         <div className="mt-4 pt-3 border-t border-carmel-100 flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-carmel-600 truncate max-w-[155px]">
+          <span className="text-xs font-medium text-carmel-600 truncate max-w-[165px]">
             {turma.catequistaNome || 'Equipe de Catequistas'}
           </span>
 
@@ -94,11 +96,12 @@ export const TurmaCard: React.FC<TurmaCardProps> = ({ turma, onOpen, onDelete, i
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  onDelete(turma.id, turma.nomeTurma);
+                  onDelete(turma);
                 }}
                 disabled={isDeleting}
-                className="p-1.5 text-carmel-400 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-40"
+                className="p-1.5 text-carmel-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-40"
                 title="Excluir turma"
+                aria-label={`Excluir turma ${turma.nomeTurma}`}
               >
                 {isDeleting ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-red-700" />

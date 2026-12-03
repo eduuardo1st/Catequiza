@@ -25,6 +25,11 @@
     caret-color: #75592C;
   }
 
+  ::selection {
+    background-color: #4A2916;
+    color: #FAF6EE;
+  }
+
   input, select, textarea, button {
     @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500/60;
   }

@@ -61,7 +61,6 @@ h1, h2, h3, .font-heading {
   font-weight: 400;
 }
 
-/* Barra superior Carmelita */
 .parish-topbar {
   background: var(--carmel-900);
   border-bottom: 1px solid rgba(175, 145, 93, 0.25);
@@ -127,7 +126,6 @@ h1, h2, h3, .font-heading {
   text-overflow: ellipsis;
 }
 
-/* Abas de Navegação */
 .nav-tabs {
   max-width: 720px;
   margin: 0 auto;
@@ -179,7 +177,41 @@ h1, h2, h3, .font-heading {
   outline-offset: -2px;
 }
 
-/* Views */
+.connection-banner {
+  max-width: 540px;
+  width: calc(100% - 32px);
+  margin: 16px auto 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-border);
+  color: var(--amber);
+  font-size: 0.85rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn-retry {
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--amber-border);
+  background: var(--bg-surface);
+  color: var(--carmel-900);
+  font-family: 'Source Sans 3', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.btn-retry:hover {
+  background: var(--bg-subtle);
+}
+
 .view {
   display: none;
   flex: 1;
@@ -198,12 +230,12 @@ h1, h2, h3, .font-heading {
 .public-view {
   max-width: 540px;
   margin: 0 auto;
-  padding: 36px 20px 48px;
+  padding: 32px 20px 48px;
 }
 
 .public-header {
   text-align: center;
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 
 .public-emblem {
@@ -229,7 +261,6 @@ h1, h2, h3, .font-heading {
   margin: 0 auto;
 }
 
-/* Cards de Formulário */
 .search-card {
   background: var(--bg-surface);
   border: 1px solid var(--carmel-200);
@@ -265,6 +296,11 @@ h1, h2, h3, .font-heading {
   transition: var(--transition);
 }
 
+.form-input-compact {
+  min-height: 42px;
+  font-size: 0.875rem;
+}
+
 .form-select {
   appearance: none;
   -webkit-appearance: none;
@@ -279,12 +315,12 @@ h1, h2, h3, .font-heading {
   color: var(--carmel-400);
 }
 
-.form-input:focus,
-.form-select:focus {
+.form-input:focus-visible,
+.form-select:focus-visible {
   outline: none;
   background: var(--bg-surface);
   border-color: var(--gold-500);
-  box-shadow: 0 0 0 3px rgba(175, 145, 93, 0.22);
+  box-shadow: 0 0 0 3px rgba(175, 145, 93, 0.25);
 }
 
 .pin-input {
@@ -292,9 +328,16 @@ h1, h2, h3, .font-heading {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 1.25rem;
   font-weight: 700;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.22em;
   text-align: center;
   color: var(--carmel-900);
+  font-variant-numeric: tabular-nums;
+}
+
+.field-hint {
+  margin-top: 6px;
+  font-size: 0.75rem;
+  color: var(--carmel-600);
 }
 
 .btn-search {
@@ -316,16 +359,20 @@ h1, h2, h3, .font-heading {
   transition: var(--transition);
 }
 
-.btn-search:hover {
+.btn-search:hover:not(:disabled) {
   background: var(--carmel-700);
 }
 
+.btn-search:focus-visible {
+  outline: 2px solid var(--gold-500);
+  outline-offset: 2px;
+}
+
 .btn-search:disabled {
-  opacity: 0.6;
+  opacity: 0.65;
   cursor: not-allowed;
 }
 
-/* Resultado de Frequência */
 .result-card {
   background: var(--bg-surface);
   border: 1px solid var(--carmel-200);
@@ -447,12 +494,11 @@ h1, h2, h3, .font-heading {
 .progress-fill.warning { background: var(--amber); }
 .progress-fill.danger { background: var(--red); }
 
-/* Mensagens de Feedback */
 .feedback-box {
   margin-top: 14px;
   padding: 12px 14px;
   border-radius: var(--radius-sm);
-  font-size: 0.85rem;
+  font-size: 0.86rem;
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -478,7 +524,6 @@ h1, h2, h3, .font-heading {
   border: 1px solid var(--red-border);
 }
 
-/* Rodapé Oficial da Paróquia */
 .parish-footer {
   margin-top: auto;
   background: var(--carmel-900);
@@ -495,13 +540,13 @@ h1, h2, h3, .font-heading {
 
 .parish-footer-meta {
   margin-top: 4px;
-  color: rgba(250, 246, 238, 0.68);
+  color: rgba(250, 246, 238, 0.72);
   font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 520px) {
   .nav-tab {
-    font-size: 0.78rem;
+    font-size: 0.75rem;
     padding: 11px 6px;
   }
 
@@ -510,7 +555,7 @@ h1, h2, h3, .font-heading {
   }
 
   .search-card {
-    padding: 22px 18px;
+    padding: 20px 16px;
   }
 
   .public-title {

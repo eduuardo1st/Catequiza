@@ -1,9 +1,18 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { API_BASE_URL } from '../../../lib/api';
 import brasaoCarmo from '../../../assets/brasao-carmo.png';
-import { Lock, Mail, ArrowRight, AlertCircle, Loader2, MapPin, Phone } from 'lucide-react';
+import {
+  Lock,
+  Mail,
+  ArrowRight,
+  AlertCircle,
+  Loader2,
+  MapPin,
+  Phone,
+  Eye,
+  EyeOff,
+} from 'lucide-react';
 
 export const Login: React.FC = () => {
   const { login } = useAuth();
@@ -11,6 +20,7 @@ export const Login: React.FC = () => {
 
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [mostrarSenha, setMostrarSenha] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -18,28 +28,28 @@ export const Login: React.FC = () => {
     e.preventDefault();
     setErro(null);
 
-    if (!email || !senha) {
-      setErro('Por favor, informe seu e-mail e senha de acesso.');
+    if (!email.trim() || !senha) {
+      setErro('Informe seu e-mail institucional e senha de acesso.');
       return;
     }
 
     setIsSubmitting(true);
     try {
-      await login({ email, senha });
+      await login({ email: email.trim(), senha });
       navigate('/turmas');
     } catch (err: any) {
       if (err.response) {
         if (err.response.status === 403 || err.response.status === 401) {
-          setErro('E-mail ou senha incorretos. Verifique suas credenciais.');
+          setErro('E-mail ou senha incorretos. Verifique suas credenciais e tente novamente.');
         } else {
-          setErro(`Erro ao autenticar (${err.response.status}). Tente novamente.`);
+          setErro('Não foi possível validar o acesso agora. Tente novamente em instantes.');
         }
       } else if (err.request) {
         setErro(
-          `Não foi possível conectar à API (${API_BASE_URL}). Se o servidor no Render estiver hibernando, pode levar até 1 minuto para acordar. Tente novamente.`
+          'O servidor está iniciando ou temporariamente indisponível. Aguarde alguns segundos e tente entrar novamente.'
         );
       } else {
-        setErro('Ocorreu um erro inesperado ao tentar realizar login.');
+        setErro('Ocorreu um erro inesperado ao realizar o acesso. Tente novamente.');
       }
     } finally {
       setIsSubmitting(false);
@@ -48,7 +58,6 @@ export const Login: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-carmel-50 flex flex-col lg:flex-row">
-      {/* Painel Institucional da Paróquia */}
       <div className="lg:w-[44%] bg-carmel-900 text-carmel-50 p-8 sm:p-12 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-gold-500/25">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-xl bg-carmel-50 p-1.5 ring-1 ring-gold-400/50 shadow-sm shrink-0">
@@ -107,7 +116,6 @@ export const Login: React.FC = () => {
         </div>
       </div>
 
-      {/* Formulário de Acesso */}
       <div className="flex-1 flex items-center justify-center p-6 sm:p-12">
         <div className="w-full max-w-md bg-white border border-carmel-200 rounded-2xl p-7 sm:p-9 shadow-card">
           <div className="mb-7">
@@ -118,7 +126,10 @@ export const Login: React.FC = () => {
           </div>
 
           {erro && (
-            <div className="mb-5 p-3.5 rounded-lg bg-red-50 border border-red-200 flex items-start gap-3 text-red-800 text-xs animate-fadeIn">
+            <div
+              role="alert"
+              className="mb-5 p-3.5 rounded-lg bg-red-50 border border-red-200 flex items-start gap-3 text-red-800 text-xs animate-fadeIn"
+            >
               <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
               <span>{erro}</span>
             </div>
@@ -137,11 +148,12 @@ export const Login: React.FC = () => {
                 <input
                   id="login-email"
                   type="email"
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="catequista@paroquia.org"
                   required
-                  className="w-full pl-10 pr-4 py-2.5 bg-carmel-50/70 border border-carmel-200 rounded-lg text-sm text-carmel-950 placeholder-carmel-400 focus:bg-white focus:border-gold-500 transition-colors"
+                  className="w-full pl-10 pr-4 py-2.5 bg-carmel-50/70 border border-carmel-200 rounded-lg text-sm text-carmel-950 placeholder-carmel-500 focus:bg-white focus:border-gold-500 transition-colors"
                 />
               </div>
             </div>
@@ -157,13 +169,22 @@ export const Login: React.FC = () => {
                 <Lock className="w-4 h-4 text-carmel-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="login-senha"
-                  type="password"
+                  type={mostrarSenha ? 'text' : 'password'}
+                  autoComplete="current-password"
                   value={senha}
                   onChange={(e) => setSenha(e.target.value)}
-                  placeholder="••••••••"
+                  placeholder="Digite sua senha"
                   required
-                  className="w-full pl-10 pr-4 py-2.5 bg-carmel-50/70 border border-carmel-200 rounded-lg text-sm text-carmel-950 placeholder-carmel-400 focus:bg-white focus:border-gold-500 transition-colors"
+                  className="w-full pl-10 pr-11 py-2.5 bg-carmel-50/70 border border-carmel-200 rounded-lg text-sm text-carmel-950 placeholder-carmel-500 focus:bg-white focus:border-gold-500 transition-colors"
                 />
+                <button
+                  type="button"
+                  onClick={() => setMostrarSenha((prev) => !prev)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-carmel-500 hover:text-carmel-900 rounded-md transition-colors"
+                  aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
+                >
+                  {mostrarSenha ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
             </div>
 

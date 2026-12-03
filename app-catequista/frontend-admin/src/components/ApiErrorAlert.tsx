@@ -27,13 +27,16 @@ export interface ApiErrorInfo {
   raw?: any;
 }
 
-export function parseApiError(err: any, fallbackMessage = 'Ocorreu um erro na requisição.'): ApiErrorInfo {
+export function parseApiError(
+  err: any,
+  fallbackMessage = 'Ocorreu um erro ao processar a solicitação.'
+): ApiErrorInfo {
   if (!err) {
     return {
-      title: 'Erro desconhecido',
+      title: 'Não foi possível concluir a ação',
       category: 'unknown',
       description: fallbackMessage,
-      cause: 'Não foi possível determinar a origem do erro.',
+      cause: 'Não foi possível identificar a causa do problema.',
       solution: 'Tente recarregar a página.',
     };
   }
@@ -44,18 +47,17 @@ export function parseApiError(err: any, fallbackMessage = 'Ocorreu um erro na re
   const url = err.config?.url ? `${baseURL}${err.config.url}` : baseURL;
   const serverMessage =
     err.response?.data?.message ||
+    err.response?.data?.erro ||
     err.response?.data?.error ||
     (typeof err.response?.data === 'string' ? err.response.data : undefined);
 
   if (status === 401 || status === 403) {
     return {
-      title: `Acesso Não Autorizado (HTTP ${status})`,
+      title: 'Sessão expirada ou acesso não autorizado',
       category: 'auth',
-      description: 'O servidor backend rejeitou a requisição por falta de autenticação válida.',
-      cause:
-        'A rota acessada exige um token JWT no cabeçalho Authorization ou permissão administrativa.',
-      solution:
-        'Faça login com um e-mail e senha cadastrados para obter um token JWT válido.',
+      description: 'Sua sessão pode ter expirado ou esta ação requer autenticação válida.',
+      cause: 'As credenciais de acesso não foram aceitas pelo servidor.',
+      solution: 'Entre novamente com seu e-mail e senha institucionais.',
       status,
       url,
       method,
@@ -67,11 +69,10 @@ export function parseApiError(err: any, fallbackMessage = 'Ocorreu um erro na re
   if (status >= 500 && status < 600) {
     if (status === 502 || status === 503 || status === 504) {
       return {
-        title: `Servidor Temporariamente Indisponível (HTTP ${status})`,
+        title: 'Servidor temporariamente indisponível',
         category: 'server',
-        description: 'O serviço no Render não conseguiu responder dentro do tempo esperado.',
-        cause:
-          'Instâncias em hibernação podem levar de 30 a 60 segundos para iniciar completamente (Cold Start).',
+        description: 'O serviço está acordando ou demorou mais que o esperado para responder.',
+        cause: 'Instâncias em hibernação podem levar até 1 minuto para ficar disponíveis.',
         solution: 'Aguarde alguns segundos e clique em "Tentar Novamente".',
         status,
         url,
@@ -82,11 +83,11 @@ export function parseApiError(err: any, fallbackMessage = 'Ocorreu um erro na re
     }
 
     return {
-      title: `Erro Interno do Servidor (HTTP ${status})`,
+      title: 'Falha interna ao processar a solicitação',
       category: 'database',
-      description: 'O backend recebeu a requisição, mas falhou ao executá-la internamente.',
-      cause: 'Ocorreu uma exceção no serviço ao consultar o banco de dados PostgreSQL.',
-      solution: 'Verifique os logs do serviço no painel do Render ou tente novamente.',
+      description: serverMessage || 'O servidor encontrou uma falha ao executar esta operação.',
+      cause: 'Houve um imprevisto ao consultar ou salvar os dados.',
+      solution: 'Tente novamente em instantes ou verifique a conexão.',
       status,
       url,
       method,
@@ -97,11 +98,26 @@ export function parseApiError(err: any, fallbackMessage = 'Ocorreu um erro na re
 
   if (status === 404) {
     return {
-      title: 'Rota Não Encontrada (HTTP 404)',
+      title: 'Registro ou serviço não encontrado',
       category: 'server',
-      description: 'O endpoint solicitado não foi encontrado no servidor.',
-      cause: `A rota "${url}" não existe ou ainda não foi publicada.`,
-      solution: 'Verifique se a versão mais recente do backend foi publicada.',
+      description: serverMessage || 'O recurso solicitado não foi localizado no servidor.',
+      cause: 'O item pode ter sido removido ou o serviço atualizado recentemente.',
+      solution: 'Atualize a página para sincronizar os dados mais recentes.',
+      status,
+      url,
+      method,
+      serverMessage,
+      raw: err.response?.data,
+    };
+  }
+
+  if (status === 409) {
+    return {
+      title: 'Conflito de dados encontrado',
+      category: 'unknown',
+      description: serverMessage || 'Já existe um registro igual ou vínculo impedindo esta ação.',
+      cause: 'A operação violou uma regra de unicidade ou integridade do cadastro.',
+      solution: 'Revise os dados informados antes de tentar novamente.',
       status,
       url,
       method,
@@ -112,10 +128,10 @@ export function parseApiError(err: any, fallbackMessage = 'Ocorreu um erro na re
 
   if (err.request && !err.response) {
     return {
-      title: 'Falha de Comunicação com a API',
+      title: 'Sem resposta do servidor',
       category: 'network',
-      description: 'O navegador enviou a solicitação mas não recebeu nenhuma resposta.',
-      cause: `Não foi possível alcançar ${baseURL}. O servidor pode estar hibernando ou sem conexão.`,
+      description: 'Não foi possível estabelecer comunicação com o serviço da paróquia.',
+      cause: 'Verifique sua conexão com a internet ou aguarde o servidor iniciar.',
       solution: 'Aguarde alguns instantes e clique em "Tentar Novamente".',
       status: 0,
       url,
@@ -125,11 +141,11 @@ export function parseApiError(err: any, fallbackMessage = 'Ocorreu um erro na re
   }
 
   return {
-    title: 'Erro na Requisição',
+    title: 'Atenção aos dados informados',
     category: 'unknown',
-    description: serverMessage || err.message || fallbackMessage,
-    cause: 'Ocorreu um comportamento inesperado durante a chamada.',
-    solution: 'Recarregue a página ou tente novamente mais tarde.',
+    description: serverMessage || fallbackMessage,
+    cause: 'Não foi possível concluir a solicitação com os dados atuais.',
+    solution: 'Verifique os campos preenchidos e tente novamente.',
     status,
     url,
     method,
@@ -162,16 +178,16 @@ export const ApiErrorAlert: React.FC<ApiErrorAlertProps> = ({
 
   if (!error) return null;
 
-  const info: ApiErrorInfo =
-    typeof error === 'string'
-      ? {
-          title: 'Atenção',
-          category: 'unknown',
-          description: error,
-          cause: 'Verifique os dados informados.',
-          solution: 'Corrija o campo indicado e tente novamente.',
-        }
-      : parseApiError(error);
+  const isSimpleMessage = typeof error === 'string';
+  const info: ApiErrorInfo = isSimpleMessage
+    ? {
+        title: 'Atenção',
+        category: 'unknown',
+        description: error,
+        cause: '',
+        solution: '',
+      }
+    : parseApiError(error);
 
   const checkDatabaseHealth = async () => {
     setIsCheckingHealth(true);
@@ -193,20 +209,28 @@ export const ApiErrorAlert: React.FC<ApiErrorAlertProps> = ({
         error:
           err.response?.data?.database?.error ||
           err.response?.data?.message ||
-          err.message ||
-          'Não foi possível responder na rota /health',
+          'O servidor não respondeu ao teste de disponibilidade.',
       });
     } finally {
       setIsCheckingHealth(false);
     }
   };
 
-  const hasToken = Boolean(
-    localStorage.getItem('catequiza_token') || localStorage.getItem('catequiza_jwt_token')
-  );
+  if (isSimpleMessage) {
+    return (
+      <div
+        role="alert"
+        className={`rounded-xl border border-red-200 bg-red-50/90 p-3.5 text-xs text-red-900 flex items-start gap-2.5 animate-fadeIn ${className}`}
+      >
+        <AlertCircle className="w-4 h-4 text-red-700 shrink-0 mt-0.5" />
+        <span className="leading-relaxed font-medium">{info.description}</span>
+      </div>
+    );
+  }
 
   return (
     <div
+      role="alert"
       className={`rounded-xl border border-red-200 bg-red-50/90 p-4 text-xs text-red-900 shadow-sm animate-fadeIn ${className}`}
     >
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
@@ -220,31 +244,20 @@ export const ApiErrorAlert: React.FC<ApiErrorAlertProps> = ({
           </div>
 
           <div className="space-y-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h4 className="font-bold text-red-950 text-sm tracking-tight">{info.title}</h4>
-              {info.status !== undefined && info.status > 0 && (
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-red-100 text-red-800 border border-red-200">
-                  HTTP {info.status}
-                </span>
-              )}
-            </div>
-
+            <h4 className="font-bold text-red-950 text-sm tracking-tight">{info.title}</h4>
             <p className="text-red-900 leading-relaxed">{info.description}</p>
-
-            <div className="pt-1 space-y-1 text-red-800/90">
-              <p>
-                <strong className="text-red-950">Motivo:</strong> {info.cause}
+            {info.solution && (
+              <p className="text-red-800/90">
+                <strong className="text-red-950">Sugestão:</strong> {info.solution}
               </p>
-              <p>
-                <strong className="text-red-950">Como resolver:</strong> {info.solution}
-              </p>
-            </div>
+            )}
           </div>
         </div>
 
         <div className="flex items-center gap-2 shrink-0 self-end sm:self-start mt-2 sm:mt-0">
           {onRetry && (
             <button
+              type="button"
               onClick={onRetry}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-700 hover:bg-red-800 text-white font-semibold text-xs transition-colors"
             >
@@ -253,19 +266,21 @@ export const ApiErrorAlert: React.FC<ApiErrorAlertProps> = ({
             </button>
           )}
 
-          <button
-            onClick={checkDatabaseHealth}
-            disabled={isCheckingHealth}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-carmel-50 text-carmel-800 font-semibold text-xs transition-colors border border-carmel-200 disabled:opacity-50"
-            title="Executa teste no endpoint /health da API"
-          >
-            {isCheckingHealth ? (
-              <RefreshCw className="w-3.5 h-3.5 animate-spin text-gold-700" />
-            ) : (
-              <Database className="w-3.5 h-3.5 text-gold-700" />
-            )}
-            <span>Diagnosticar Conexão</span>
-          </button>
+          {(info.category === 'network' || info.category === 'server' || info.category === 'database') && (
+            <button
+              type="button"
+              onClick={checkDatabaseHealth}
+              disabled={isCheckingHealth}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-carmel-50 text-carmel-800 font-semibold text-xs transition-colors border border-carmel-200 disabled:opacity-50"
+            >
+              {isCheckingHealth ? (
+                <RefreshCw className="w-3.5 h-3.5 animate-spin text-gold-700" />
+              ) : (
+                <Database className="w-3.5 h-3.5 text-gold-700" />
+              )}
+              <span>Testar Conexão</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -286,34 +301,27 @@ export const ApiErrorAlert: React.FC<ApiErrorAlertProps> = ({
           <div className="space-y-0.5">
             <p className="font-semibold">
               {healthResult.online && healthResult.dbConnected
-                ? 'Diagnóstico da Conexão: Backend e Banco de Dados estão ONLINE!'
-                : 'Diagnóstico da Conexão: Falha identificada na API'}
+                ? 'Serviço e banco de dados estão online.'
+                : 'Não foi possível confirmar a disponibilidade do serviço.'}
             </p>
-            {healthResult.online && healthResult.dbConnected ? (
-              <p className="text-emerald-800">
-                A API respondeu com sucesso e a conexão com o {healthResult.product || 'PostgreSQL'} está ativa.
-              </p>
-            ) : (
-              <p className="text-amber-800">
-                {healthResult.error || 'O backend não respondeu na rota /health.'}
-              </p>
-            )}
+            <p className="opacity-90">
+              {healthResult.online && healthResult.dbConnected
+                ? 'Você já pode tentar novamente.'
+                : healthResult.error}
+            </p>
           </div>
         </div>
       )}
 
       <div className="mt-3 pt-2.5 border-t border-red-200/80 flex items-center justify-between">
         <button
+          type="button"
           onClick={() => setShowDetails((prev) => !prev)}
           className="inline-flex items-center gap-1.5 text-[11px] font-medium text-red-800 hover:text-red-950 transition-colors"
         >
           {showDetails ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-          <span>{showDetails ? 'Ocultar detalhes técnicos' : 'Ver detalhes técnicos da requisição'}</span>
+          <span>{showDetails ? 'Ocultar detalhes técnicos' : 'Ver detalhes técnicos'}</span>
         </button>
-
-        <span className="text-[11px] text-red-800/80 font-mono">
-          Token JWT: {hasToken ? 'Presente' : 'Ausente'}
-        </span>
       </div>
 
       {showDetails && (
@@ -324,26 +332,16 @@ export const ApiErrorAlert: React.FC<ApiErrorAlertProps> = ({
               <span className="text-gold-700 font-semibold">{info.method}</span> {info.url}
             </div>
           )}
-          {info.status !== undefined && (
+          {info.status !== undefined && info.status > 0 && (
             <div>
-              <span className="text-carmel-500">Status HTTP: </span>
-              <span className={info.status >= 400 ? 'text-red-700 font-semibold' : 'text-emerald-700'}>
-                {info.status}
-              </span>
+              <span className="text-carmel-500">Status: </span>
+              <span className="text-red-700 font-semibold">{info.status}</span>
             </div>
           )}
           {info.serverMessage && (
             <div>
-              <span className="text-carmel-500">Mensagem: </span>
+              <span className="text-carmel-500">Retorno: </span>
               <span className="text-amber-800">{info.serverMessage}</span>
-            </div>
-          )}
-          {info.raw && (
-            <div>
-              <span className="text-carmel-500">Payload: </span>
-              <pre className="mt-1 text-[10px] text-carmel-700 whitespace-pre-wrap max-h-36 overflow-y-auto bg-carmel-50 p-2 rounded border border-carmel-200">
-                {JSON.stringify(info.raw, null, 2)}
-              </pre>
             </div>
           )}
         </div>

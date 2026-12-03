@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { turmaService, CATEQUISTAS_PADRAO } from '../services/turmaService';
 import { DadosDetalhamentoCatequista } from '../types/turma';
 import { ApiErrorAlert } from '../../../components/ApiErrorAlert';
+import { useBodyScrollLock } from '../../../hooks/useBodyScrollLock';
 import { X, Layers, Calendar, User, Loader2, Save } from 'lucide-react';
 
 interface NovaTurmaModalProps {
@@ -23,8 +25,11 @@ export const NovaTurmaModal: React.FC<NovaTurmaModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [erro, setErro] = useState<any>(null);
 
+  useBodyScrollLock(isOpen);
+
   useEffect(() => {
     if (isOpen) {
+      setErro(null);
       turmaService.listarCatequistas().then((lista) => {
         setCatequistas(lista);
         if (lista.length > 0 && !lista.some((c) => c.id === idCatequista)) {
@@ -33,6 +38,17 @@ export const NovaTurmaModal: React.FC<NovaTurmaModalProps> = ({
       });
     }
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isSubmitting) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, isSubmitting, onClose]);
 
   if (!isOpen) return null;
 
@@ -67,9 +83,18 @@ export const NovaTurmaModal: React.FC<NovaTurmaModalProps> = ({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-carmel-950/60 backdrop-blur-[2px] animate-fadeIn">
-      <div className="relative w-full max-w-lg bg-white border border-carmel-200 rounded-2xl p-6 sm:p-7 shadow-modal space-y-5">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[70] m-0 h-[100dvh] flex items-center justify-center p-4 bg-carmel-950/60 backdrop-blur-[2px] animate-fadeIn"
+      onClick={() => !isSubmitting && onClose()}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Nova Turma Pastoral"
+    >
+      <div
+        className="relative w-full max-w-lg bg-white border border-carmel-200 rounded-2xl p-6 sm:p-7 shadow-modal space-y-5"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between border-b border-carmel-200 pb-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-carmel-100 text-carmel-800 border border-carmel-200 flex items-center justify-center">
@@ -81,9 +106,11 @@ export const NovaTurmaModal: React.FC<NovaTurmaModalProps> = ({
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 text-carmel-500 hover:text-carmel-950 rounded-lg hover:bg-carmel-100 transition-colors"
-            aria-label="Fechar"
+            disabled={isSubmitting}
+            className="p-2 text-carmel-500 hover:text-carmel-950 rounded-lg hover:bg-carmel-100 transition-colors disabled:opacity-40"
+            aria-label="Fechar modal"
           >
             <X className="w-5 h-5" />
           </button>
@@ -101,7 +128,7 @@ export const NovaTurmaModal: React.FC<NovaTurmaModalProps> = ({
               value={nomeTurma}
               onChange={(e) => setNomeTurma(e.target.value)}
               placeholder="Ex: 1ª Eucaristia - Turma Santa Teresinha (Sáb 15h)"
-              className="w-full px-3.5 py-2.5 bg-carmel-50/70 border border-carmel-200 rounded-lg text-sm text-carmel-950 placeholder-carmel-400 focus:bg-white focus:border-gold-500"
+              className="w-full px-3.5 py-2.5 bg-carmel-50/70 border border-carmel-200 rounded-lg text-sm text-carmel-950 placeholder-carmel-500 focus:bg-white focus:border-gold-500"
               required
             />
           </div>
@@ -136,7 +163,7 @@ export const NovaTurmaModal: React.FC<NovaTurmaModalProps> = ({
               >
                 {catequistas.map((cat) => (
                   <option key={cat.id} value={cat.id}>
-                    {cat.nome} (#{cat.id})
+                    {cat.nome}
                   </option>
                 ))}
               </select>
@@ -172,6 +199,7 @@ export const NovaTurmaModal: React.FC<NovaTurmaModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
