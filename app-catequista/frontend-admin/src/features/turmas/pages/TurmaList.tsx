@@ -8,16 +8,7 @@ import { TurmaPaginaView } from '../../../components/TurmaPaginaView';
 import { ApiErrorAlert } from '../../../components/ApiErrorAlert';
 import { ConfirmModal } from '../../../components/ui/ConfirmModal';
 import { ToastMessage, ToastNotification } from '../../../components/ui/ToastNotification';
-import {
-  Plus,
-  Search,
-  GraduationCap,
-  Layers,
-  RefreshCw,
-  Radio,
-  Users,
-  X,
-} from 'lucide-react';
+import { Plus, Search, GraduationCap, Layers, RefreshCw, Radio, Users, X } from 'lucide-react';
 
 export const TurmaList: React.FC = () => {
   const [turmas, setTurmas] = useState<Turma[]>([]);
@@ -142,7 +133,8 @@ export const TurmaList: React.FC = () => {
               <span>Turmas Pastorais</span>
             </h1>
             <p className="text-sm text-carmel-600 mt-1">
-              Selecione uma turma para acompanhar catequizandos, faltas, histórico de encontros e chamada por PIN.
+              Selecione uma turma para acompanhar catequizandos, faltas, histórico de encontros e
+              chamada por PIN.
             </p>
           </div>
 
@@ -153,7 +145,9 @@ export const TurmaList: React.FC = () => {
               disabled={isLoading}
               className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-white hover:bg-carmel-100 text-carmel-800 text-xs font-semibold transition-colors border border-carmel-200 shadow-card disabled:opacity-50"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-gold-700' : ''}`} />
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-gold-700' : ''}`}
+              />
               <span>Atualizar</span>
             </button>
 
@@ -196,8 +190,8 @@ export const TurmaList: React.FC = () => {
               apenasAoVivo
                 ? 'border-emerald-700 ring-1 ring-emerald-500/30 bg-emerald-50/30'
                 : metricas.comAulaAoVivo > 0
-                ? 'border-emerald-300 bg-emerald-50/20 hover:border-emerald-500'
-                : 'border-carmel-200 hover:border-gold-400'
+                  ? 'border-emerald-300 bg-emerald-50/20 hover:border-emerald-500'
+                  : 'border-carmel-200 hover:border-gold-400'
             }`}
           >
             <div className="flex items-center justify-between text-emerald-800 text-[11px] font-semibold uppercase tracking-wider">

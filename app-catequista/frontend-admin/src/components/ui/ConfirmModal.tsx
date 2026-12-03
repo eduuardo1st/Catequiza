@@ -49,15 +49,15 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
     variant === 'danger'
       ? 'bg-red-50 border-red-200 text-red-700'
       : variant === 'warning'
-      ? 'bg-amber-50 border-amber-200 text-amber-800'
-      : 'bg-carmel-100 border-carmel-200 text-carmel-800';
+        ? 'bg-amber-50 border-amber-200 text-amber-800'
+        : 'bg-carmel-100 border-carmel-200 text-carmel-800';
 
   const confirmStyles =
     variant === 'danger'
       ? 'bg-red-700 hover:bg-red-800 text-white'
       : variant === 'warning'
-      ? 'bg-amber-700 hover:bg-amber-800 text-white'
-      : 'bg-carmel-800 hover:bg-carmel-700 text-carmel-50';
+        ? 'bg-amber-700 hover:bg-amber-800 text-white'
+        : 'bg-carmel-800 hover:bg-carmel-700 text-carmel-50';
 
   return createPortal(
     <div

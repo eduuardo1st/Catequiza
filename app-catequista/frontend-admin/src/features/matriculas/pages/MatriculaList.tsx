@@ -43,7 +43,9 @@ export const MatriculaList: React.FC = () => {
   const [turmaFiltro, setTurmaFiltro] = useState<string>('TODAS');
   const [isNovaModalOpen, setIsNovaModalOpen] = useState(false);
   const [matriculaEmEdicao, setMatriculaEmEdicao] = useState<MatriculaComDetalhes | null>(null);
-  const [matriculaParaExcluir, setMatriculaParaExcluir] = useState<MatriculaComDetalhes | null>(null);
+  const [matriculaParaExcluir, setMatriculaParaExcluir] = useState<MatriculaComDetalhes | null>(
+    null
+  );
   const [erro, setErro] = useState<any>(null);
   const [excluindo, setExcluindo] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -205,7 +207,9 @@ export const MatriculaList: React.FC = () => {
               disabled={isLoading}
               className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-white hover:bg-carmel-100 text-carmel-800 text-xs font-semibold transition-colors border border-carmel-200 shadow-card disabled:opacity-50"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-gold-700' : ''}`} />
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-gold-700' : ''}`}
+              />
               <span>Atualizar</span>
             </button>
 
@@ -254,7 +258,9 @@ export const MatriculaList: React.FC = () => {
               <span>Ativas</span>
               <UserCheck className="w-4 h-4 text-emerald-700" />
             </div>
-            <div className="font-sans font-bold text-2xl text-emerald-700 mt-1.5">{ativasCount}</div>
+            <div className="font-sans font-bold text-2xl text-emerald-700 mt-1.5">
+              {ativasCount}
+            </div>
           </button>
 
           <button

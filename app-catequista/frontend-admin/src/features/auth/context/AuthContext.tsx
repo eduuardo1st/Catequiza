@@ -24,19 +24,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (storedUser) {
       try {
         setUsuario(JSON.parse(storedUser));
-      } catch {}
+      } catch {
+        localStorage.removeItem('catequiza_user');
+      }
     }
   }, []);
 
   const login = async (credenciais: DadosLogin) => {
     const data = await authService.login(credenciais);
     authService.salvarToken(data.token);
-    
+
     const sessionUser: UsuarioSession = {
       email: credenciais.email,
       nome: credenciais.email.split('@')[0],
     };
-    
+
     localStorage.setItem('catequiza_user', JSON.stringify(sessionUser));
     setUsuario(sessionUser);
   };

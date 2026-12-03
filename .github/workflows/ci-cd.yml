@@ -1,0 +1,273 @@
+name: CI/CD Catequiza
+
+on:
+  push:
+    branches:
+      - dev
+  pull_request:
+    branches:
+      - dev
+      - homolog
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  detect-changes:
+    name: Detectar Modulos Alterados
+    runs-on: ubuntu-latest
+    outputs:
+      backend_admin: ${{ steps.resolve.outputs.backend_admin }}
+      backend_aluno: ${{ steps.resolve.outputs.backend_aluno }}
+      frontend_admin: ${{ steps.resolve.outputs.frontend_admin }}
+    steps:
+      - name: Checkout do repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detectar alteracoes por caminho
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            backend_admin:
+              - 'app-catequista/backend-admin/**'
+            backend_aluno:
+              - 'app-catequizando/backend-aluno/**'
+            frontend_admin:
+              - 'app-catequista/frontend-admin/**'
+
+      - name: Resolver escopo de execucao
+        id: resolve
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          FILTER_BACKEND_ADMIN: ${{ steps.filter.outputs.backend_admin }}
+          FILTER_BACKEND_ALUNO: ${{ steps.filter.outputs.backend_aluno }}
+          FILTER_FRONTEND_ADMIN: ${{ steps.filter.outputs.frontend_admin }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || ( [ "$EVENT_NAME" = "pull_request" ] && ( [ "$BASE_REF" = "homolog" ] || [ "$BASE_REF" = "main" ] ) ); then
+            echo "backend_admin=true" >> "$GITHUB_OUTPUT"
+            echo "backend_aluno=true" >> "$GITHUB_OUTPUT"
+            echo "frontend_admin=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "backend_admin=${FILTER_BACKEND_ADMIN:-false}" >> "$GITHUB_OUTPUT"
+            echo "backend_aluno=${FILTER_BACKEND_ALUNO:-false}" >> "$GITHUB_OUTPUT"
+            echo "frontend_admin=${FILTER_FRONTEND_ADMIN:-false}" >> "$GITHUB_OUTPUT"
+          fi
+
+  ci-security:
+    name: CI Seguranca (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Instalar e executar Gitleaks CLI
+        shell: bash
+        run: |
+          GITLEAKS_VERSION="8.21.2"
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          chmod +x /tmp/gitleaks
+          /tmp/gitleaks detect --source . --verbose --redact
+
+  ci-backend-admin:
+    name: CI Backend Admin
+    needs: detect-changes
+    if: needs.detect-changes.outputs.backend_admin == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app-catequista/backend-admin
+    steps:
+      - name: Checkout do repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Executar testes Maven
+        shell: bash
+        run: |
+          chmod +x mvnw
+          ./mvnw -B test
+
+  ci-backend-aluno:
+    name: CI Backend Aluno
+    needs: detect-changes
+    if: needs.detect-changes.outputs.backend_aluno == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app-catequizando/backend-aluno
+    steps:
+      - name: Checkout do repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Executar testes Maven
+        shell: bash
+        run: |
+          chmod +x mvnw
+          ./mvnw -B test
+
+  ci-frontend-admin:
+    name: CI Frontend Admin
+    needs: detect-changes
+    if: needs.detect-changes.outputs.frontend_admin == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app-catequista/frontend-admin
+    steps:
+      - name: Checkout do repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: app-catequista/frontend-admin/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Validar tipos TypeScript
+        run: npm run typecheck
+
+      - name: Executar ESLint
+        run: npm run lint
+
+      - name: Verificar formatacao Prettier
+        run: npm run format:check
+
+      - name: Executar testes unitarios
+        run: npm run test
+
+      - name: Gerar build de producao
+        run: npm run build
+
+  ci-gate:
+    name: CI Gate
+    needs:
+      - detect-changes
+      - ci-security
+      - ci-backend-admin
+      - ci-backend-aluno
+      - ci-frontend-admin
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar resultados dos Quality Gates
+        shell: bash
+        env:
+          RES_DETECT: ${{ needs.detect-changes.result }}
+          RES_SECURITY: ${{ needs.ci-security.result }}
+          RES_BACKEND_ADMIN: ${{ needs.ci-backend-admin.result }}
+          RES_BACKEND_ALUNO: ${{ needs.ci-backend-aluno.result }}
+          RES_FRONTEND_ADMIN: ${{ needs.ci-frontend-admin.result }}
+        run: |
+          for resultado in "$RES_DETECT" "$RES_SECURITY" "$RES_BACKEND_ADMIN" "$RES_BACKEND_ALUNO" "$RES_FRONTEND_ADMIN"; do
+            if [ "$resultado" = "failure" ] || [ "$resultado" = "cancelled" ]; then
+              echo "Quality Gate reprovado: um ou mais jobs falharam ou foram cancelados."
+              exit 1
+            fi
+          done
+          echo "Todos os Quality Gates executados foram aprovados."
+
+  deploy-backend-admin:
+    name: Deploy Backend Admin (dev)
+    needs:
+      - detect-changes
+      - ci-security
+      - ci-backend-admin
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/dev' &&
+      needs.detect-changes.outputs.backend_admin == 'true' &&
+      needs.ci-security.result == 'success' &&
+      needs.ci-backend-admin.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Acionar Render Deploy Hook (Backend Admin)
+        shell: bash
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_BACKEND_ADMIN }}
+        run: |
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "::warning::Secret RENDER_DEPLOY_HOOK_BACKEND_ADMIN nao configurado"
+            exit 0
+          fi
+          curl -fsSL -X POST "$DEPLOY_HOOK_URL"
+
+  deploy-frontend-admin:
+    name: Deploy Frontend Admin (dev)
+    needs:
+      - detect-changes
+      - ci-security
+      - ci-frontend-admin
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/dev' &&
+      needs.detect-changes.outputs.frontend_admin == 'true' &&
+      needs.ci-security.result == 'success' &&
+      needs.ci-frontend-admin.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Acionar Render Deploy Hook (Frontend Admin)
+        shell: bash
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_FRONTEND_ADMIN }}
+        run: |
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "::warning::Secret RENDER_DEPLOY_HOOK_FRONTEND_ADMIN nao configurado"
+            exit 0
+          fi
+          curl -fsSL -X POST "$DEPLOY_HOOK_URL"
+
+  deploy-backend-aluno:
+    name: Deploy Backend Aluno (dev)
+    needs:
+      - detect-changes
+      - ci-security
+      - ci-backend-aluno
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/dev' &&
+      needs.detect-changes.outputs.backend_aluno == 'true' &&
+      needs.ci-security.result == 'success' &&
+      needs.ci-backend-aluno.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Acionar Render Deploy Hook (Backend Aluno)
+        shell: bash
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_BACKEND_ALUNO }}
+        run: |
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "::warning::Secret RENDER_DEPLOY_HOOK_BACKEND_ALUNO nao configurado"
+            exit 0
+          fi
+          curl -fsSL -X POST "$DEPLOY_HOOK_URL"

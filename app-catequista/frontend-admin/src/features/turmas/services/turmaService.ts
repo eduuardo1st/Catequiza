@@ -7,9 +7,24 @@ import {
 } from '../types/turma';
 
 export const CATEQUISTAS_PADRAO: DadosDetalhamentoCatequista[] = [
-  { id: 1, nome: 'Catequista Coordenador', email: 'admin@paroquia.org', telefone: '(11) 98888-0001' },
-  { id: 2, nome: 'Maria Helena Silva', email: 'maria.silva@paroquia.org', telefone: '(11) 98888-0002' },
-  { id: 3, nome: 'João Paulo Santos', email: 'joao.paulo@paroquia.org', telefone: '(11) 98888-0003' },
+  {
+    id: 1,
+    nome: 'Catequista Coordenador',
+    email: 'admin@paroquia.org',
+    telefone: '(11) 98888-0001',
+  },
+  {
+    id: 2,
+    nome: 'Maria Helena Silva',
+    email: 'maria.silva@paroquia.org',
+    telefone: '(11) 98888-0002',
+  },
+  {
+    id: 3,
+    nome: 'João Paulo Santos',
+    email: 'joao.paulo@paroquia.org',
+    telefone: '(11) 98888-0003',
+  },
   { id: 4, nome: 'Ana Clara Souza', email: 'ana.clara@paroquia.org', telefone: '(11) 98888-0004' },
 ];
 

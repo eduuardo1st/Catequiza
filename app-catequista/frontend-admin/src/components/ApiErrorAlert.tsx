@@ -160,11 +160,7 @@ interface ApiErrorAlertProps {
   className?: string;
 }
 
-export const ApiErrorAlert: React.FC<ApiErrorAlertProps> = ({
-  error,
-  onRetry,
-  className = '',
-}) => {
+export const ApiErrorAlert: React.FC<ApiErrorAlertProps> = ({ error, onRetry, className = '' }) => {
   const [showDetails, setShowDetails] = useState(false);
   const [isCheckingHealth, setIsCheckingHealth] = useState(false);
   const [healthResult, setHealthResult] = useState<{
@@ -266,7 +262,9 @@ export const ApiErrorAlert: React.FC<ApiErrorAlertProps> = ({
             </button>
           )}
 
-          {(info.category === 'network' || info.category === 'server' || info.category === 'database') && (
+          {(info.category === 'network' ||
+            info.category === 'server' ||
+            info.category === 'database') && (
             <button
               type="button"
               onClick={checkDatabaseHealth}
@@ -319,7 +317,11 @@ export const ApiErrorAlert: React.FC<ApiErrorAlertProps> = ({
           onClick={() => setShowDetails((prev) => !prev)}
           className="inline-flex items-center gap-1.5 text-[11px] font-medium text-red-800 hover:text-red-950 transition-colors"
         >
-          {showDetails ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          {showDetails ? (
+            <ChevronUp className="w-3.5 h-3.5" />
+          ) : (
+            <ChevronDown className="w-3.5 h-3.5" />
+          )}
           <span>{showDetails ? 'Ocultar detalhes técnicos' : 'Ver detalhes técnicos'}</span>
         </button>
       </div>

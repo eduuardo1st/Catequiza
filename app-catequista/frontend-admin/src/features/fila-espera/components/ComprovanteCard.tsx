@@ -57,9 +57,7 @@ export const ComprovanteCard: React.FC<ComprovanteCardProps> = ({
 
       {!temUrl ? (
         <div className="rounded-lg border border-dashed border-carmel-300 bg-white/70 px-3 py-4 text-center text-xs text-carmel-500">
-          {possuiSacramento
-            ? 'Sem comprovante anexado no envio.'
-            : 'Nenhum documento necessário.'}
+          {possuiSacramento ? 'Sem comprovante anexado no envio.' : 'Nenhum documento necessário.'}
         </div>
       ) : ehPdf ? (
         <div className="rounded-lg border border-carmel-200 bg-white p-3.5 space-y-3">
@@ -160,7 +158,9 @@ export const ComprovanteCard: React.FC<ComprovanteCardProps> = ({
           <div className="flex items-center justify-between text-[11px] px-0.5">
             <button
               type="button"
-              onClick={() => onAbrirVisualizador(urlComprovante!, `Comprovante de ${titulo}`, false)}
+              onClick={() =>
+                onAbrirVisualizador(urlComprovante!, `Comprovante de ${titulo}`, false)
+              }
               className="font-semibold text-carmel-800 hover:text-gold-700 transition-colors"
             >
               Clique na imagem para ampliar

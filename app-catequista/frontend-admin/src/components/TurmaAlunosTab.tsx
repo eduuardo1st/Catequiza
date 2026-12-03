@@ -81,7 +81,9 @@ export const TurmaAlunosTab: React.FC<TurmaAlunosTabProps> = ({ alunos, turmaNom
               <div className="text-[11px] font-semibold text-carmel-600 uppercase tracking-wider">
                 Total de Alunos
               </div>
-              <div className="font-sans font-bold text-2xl text-carmel-950 mt-0.5">{totalAlunos}</div>
+              <div className="font-sans font-bold text-2xl text-carmel-950 mt-0.5">
+                {totalAlunos}
+              </div>
             </div>
             <div className="w-9 h-9 rounded-lg bg-white border border-carmel-200 text-carmel-800 flex items-center justify-center">
               <User className="w-5 h-5" />
@@ -101,7 +103,9 @@ export const TurmaAlunosTab: React.FC<TurmaAlunosTabProps> = ({ alunos, turmaNom
               <div className="text-[11px] font-semibold text-amber-900 uppercase tracking-wider">
                 Em Alerta (3–4 faltas)
               </div>
-              <div className="font-sans font-bold text-2xl text-amber-800 mt-0.5">{alunosAlerta}</div>
+              <div className="font-sans font-bold text-2xl text-amber-800 mt-0.5">
+                {alunosAlerta}
+              </div>
             </div>
             <div className="w-9 h-9 rounded-lg bg-white border border-amber-200 text-amber-700 flex items-center justify-center">
               <AlertTriangle className="w-5 h-5" />
@@ -276,7 +280,9 @@ export const TurmaAlunosTab: React.FC<TurmaAlunosTabProps> = ({ alunos, turmaNom
                         </td>
 
                         <td className="px-4 py-3.5 whitespace-nowrap tabular-nums">
-                          <div className="font-mono text-xs text-carmel-800">#{aluno.matricula}</div>
+                          <div className="font-mono text-xs text-carmel-800">
+                            #{aluno.matricula}
+                          </div>
                           <div className="text-[11px] text-carmel-500 font-mono">
                             {aluno.cpf || 'CPF não informado'}
                           </div>
@@ -293,7 +299,9 @@ export const TurmaAlunosTab: React.FC<TurmaAlunosTabProps> = ({ alunos, turmaNom
                                 <span className="truncate max-w-[190px]">{aluno.email}</span>
                                 <button
                                   type="button"
-                                  onClick={() => handleCopy(aluno.email!, `email-${aluno.matricula}`)}
+                                  onClick={() =>
+                                    handleCopy(aluno.email!, `email-${aluno.matricula}`)
+                                  }
                                   title="Copiar e-mail"
                                   aria-label={`Copiar e-mail de ${aluno.nome}`}
                                   className="p-1 hover:text-carmel-950 text-carmel-400 rounded"
@@ -335,8 +343,8 @@ export const TurmaAlunosTab: React.FC<TurmaAlunosTabProps> = ({ alunos, turmaNom
                               isCritico
                                 ? 'bg-red-50 text-red-800 border-red-200'
                                 : isAlerta
-                                ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                  ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                  : 'bg-emerald-50 text-emerald-800 border-emerald-200'
                             }`}
                           >
                             {isCritico && <AlertCircle className="w-3.5 h-3.5" />}
@@ -357,8 +365,8 @@ export const TurmaAlunosTab: React.FC<TurmaAlunosTabProps> = ({ alunos, turmaNom
                                 isCritico
                                   ? 'bg-red-600'
                                   : isAlerta
-                                  ? 'bg-amber-600'
-                                  : 'bg-emerald-600'
+                                    ? 'bg-amber-600'
+                                    : 'bg-emerald-600'
                               }`}
                               style={{ width: `${pct}%` }}
                             />

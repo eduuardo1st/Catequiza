@@ -3,15 +3,7 @@ import { useNavigate, useParams, Link } from 'react-router-dom';
 import { catequizandoService } from '../services/catequizandoService';
 import { ApiErrorAlert } from '../../../components/ApiErrorAlert';
 import { ToastMessage, ToastNotification } from '../../../components/ui/ToastNotification';
-import {
-  ArrowLeft,
-  Save,
-  Loader2,
-  User,
-  Users,
-  FileCheck2,
-  ExternalLink,
-} from 'lucide-react';
+import { ArrowLeft, Save, Loader2, User, Users, FileCheck2, ExternalLink } from 'lucide-react';
 
 const ESTADOS_CIVIS_PAI = ['Solteiro', 'Casado', 'Separado', 'Divorciado', 'Viúvo'];
 const ESTADOS_CIVIS_MAE = ['Solteira', 'Casada', 'Separada', 'Divorciada', 'Viúva'];
@@ -300,7 +292,9 @@ export const CatequizandoForm: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="p-4 rounded-xl bg-carmel-50/60 border border-carmel-200 space-y-3">
-                <div className="text-xs font-bold text-carmel-900 uppercase tracking-wider">Pai</div>
+                <div className="text-xs font-bold text-carmel-900 uppercase tracking-wider">
+                  Pai
+                </div>
                 <div>
                   <label className="block text-xs font-semibold text-carmel-800 mb-1">
                     Nome completo
@@ -345,7 +339,9 @@ export const CatequizandoForm: React.FC = () => {
               </div>
 
               <div className="p-4 rounded-xl bg-carmel-50/60 border border-carmel-200 space-y-3">
-                <div className="text-xs font-bold text-carmel-900 uppercase tracking-wider">Mãe</div>
+                <div className="text-xs font-bold text-carmel-900 uppercase tracking-wider">
+                  Mãe
+                </div>
                 <div>
                   <label className="block text-xs font-semibold text-carmel-800 mb-1">
                     Nome completo

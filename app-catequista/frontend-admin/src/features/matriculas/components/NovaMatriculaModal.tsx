@@ -136,7 +136,9 @@ export const NovaMatriculaModal: React.FC<NovaMatriculaModalProps> = ({
             </div>
             <div>
               <h2 className="text-xl text-carmel-950 font-heading">Nova Matrícula Pastoral</h2>
-              <p className="text-xs text-carmel-600">Vincule um catequizando a uma turma paroquial</p>
+              <p className="text-xs text-carmel-600">
+                Vincule um catequizando a uma turma paroquial
+              </p>
             </div>
           </div>
           <button
@@ -210,8 +212,8 @@ export const NovaMatriculaModal: React.FC<NovaMatriculaModalProps> = ({
             <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
               <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
               <span>
-                Este catequizando já possui uma matrícula <strong>Ativa</strong> nesta turma. Escolha
-                outra turma ou gerencie o vínculo existente na lista.
+                Este catequizando já possui uma matrícula <strong>Ativa</strong> nesta turma.
+                Escolha outra turma ou gerencie o vínculo existente na lista.
               </span>
             </div>
           )}

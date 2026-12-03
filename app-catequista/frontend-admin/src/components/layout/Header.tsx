@@ -28,9 +28,13 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
 
         <div className="hidden sm:flex items-center gap-2 text-xs text-carmel-600 truncate">
           <span className="font-medium text-gold-700">Arquidiocese de Brasília</span>
-          <span className="text-carmel-300" aria-hidden="true">•</span>
+          <span className="text-carmel-300" aria-hidden="true">
+            •
+          </span>
           <span className="font-semibold text-carmel-900">Paróquia Nossa Senhora do Carmo</span>
-          <span className="text-carmel-300 hidden md:inline" aria-hidden="true">•</span>
+          <span className="text-carmel-300 hidden md:inline" aria-hidden="true">
+            •
+          </span>
           <span className="text-carmel-500 hidden md:inline">Secretaria de Catequese</span>
         </div>
       </div>

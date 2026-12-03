@@ -4,7 +4,9 @@ export function obterNomeInscrito(item: FilaEsperaItem): string {
   return (
     item.nomeCompleto ||
     item.nomeCatequizando ||
-    (item.matriculaCatequizando ? `Catequizando #${item.matriculaCatequizando}` : `Inscrição #${item.id}`)
+    (item.matriculaCatequizando
+      ? `Catequizando #${item.matriculaCatequizando}`
+      : `Inscrição #${item.id}`)
   );
 }
 
@@ -26,7 +28,7 @@ export function normalizarStatusGrupo(status?: string | null): FilaStatusGrupo {
 export function possuiComprovante(item: FilaEsperaItem): boolean {
   return Boolean(
     (item.urlCertidaoBatismo && item.urlCertidaoBatismo.trim()) ||
-      (item.urlComprovanteComunhao && item.urlComprovanteComunhao.trim())
+    (item.urlComprovanteComunhao && item.urlComprovanteComunhao.trim())
   );
 }
 
@@ -57,7 +59,10 @@ export function formatarDataBR(isoDate?: string | null): string {
   return isoDate;
 }
 
-export function formatarDataHoraBR(isoDateTime?: string | null, fallbackDate?: string | null): string {
+export function formatarDataHoraBR(
+  isoDateTime?: string | null,
+  fallbackDate?: string | null
+): string {
   const origem = isoDateTime || fallbackDate;
   if (!origem) return '—';
 

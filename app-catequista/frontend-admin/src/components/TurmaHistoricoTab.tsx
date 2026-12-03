@@ -1,12 +1,6 @@
 import React from 'react';
 import { AulaHistorico } from '../types';
-import {
-  Calendar,
-  UserX,
-  CheckCircle2,
-  BookOpen,
-  ChevronRight,
-} from 'lucide-react';
+import { Calendar, UserX, CheckCircle2, BookOpen, ChevronRight } from 'lucide-react';
 
 interface TurmaHistoricoTabProps {
   aulas: AulaHistorico[];
@@ -25,7 +19,9 @@ export const TurmaHistoricoTab: React.FC<TurmaHistoricoTabProps> = ({
         <div className="w-11 h-11 rounded-xl bg-white border border-carmel-200 text-gold-700 flex items-center justify-center mx-auto">
           <Calendar className="w-5 h-5" />
         </div>
-        <h3 className="font-heading text-lg text-carmel-950">Nenhum encontro encerrado registrado</h3>
+        <h3 className="font-heading text-lg text-carmel-950">
+          Nenhum encontro encerrado registrado
+        </h3>
         <p className="text-sm text-carmel-600 max-w-md mx-auto">
           À medida que os encontros forem realizados e encerrados, o histórico de temas, taxas de
           presença e faltas aparecerá aqui.

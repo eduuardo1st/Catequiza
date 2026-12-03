@@ -216,7 +216,11 @@ export const InscritoDrawer: React.FC<InscritoDrawerProps> = ({
             <div className="flex items-center gap-3 text-xs text-carmel-600 flex-wrap tabular-nums">
               <span className="inline-flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5 text-gold-700" />
-                Enviado em {formatarDataHoraBR(inscrito.dataEnvioTally || inscrito.criadoEm, inscrito.dataSolicitacao)}
+                Enviado em{' '}
+                {formatarDataHoraBR(
+                  inscrito.dataEnvioTally || inscrito.criadoEm,
+                  inscrito.dataSolicitacao
+                )}
               </span>
               {inscrito.sacramentoDesejado && (
                 <span className="text-gold-700 font-semibold">• {inscrito.sacramentoDesejado}</span>
@@ -367,13 +371,21 @@ export const InscritoDrawer: React.FC<InscritoDrawerProps> = ({
                 </div>
                 <div>
                   <span className="text-carmel-500 block">Nome completo</span>
-                  <span className={inscrito.nomePai ? 'font-semibold text-sm text-carmel-950' : 'text-carmel-500'}>
+                  <span
+                    className={
+                      inscrito.nomePai ? 'font-semibold text-sm text-carmel-950' : 'text-carmel-500'
+                    }
+                  >
                     {inscrito.nomePai || 'Não informado'}
                   </span>
                 </div>
                 <div>
                   <span className="text-carmel-500 block">Estado civil</span>
-                  <span className={inscrito.estadoCivilPai ? 'font-medium text-carmel-900' : 'text-carmel-500'}>
+                  <span
+                    className={
+                      inscrito.estadoCivilPai ? 'font-medium text-carmel-900' : 'text-carmel-500'
+                    }
+                  >
                     {inscrito.estadoCivilPai || 'Não informado'}
                   </span>
                 </div>
@@ -406,13 +418,21 @@ export const InscritoDrawer: React.FC<InscritoDrawerProps> = ({
                 </div>
                 <div>
                   <span className="text-carmel-500 block">Nome completo</span>
-                  <span className={inscrito.nomeMae ? 'font-semibold text-sm text-carmel-950' : 'text-carmel-500'}>
+                  <span
+                    className={
+                      inscrito.nomeMae ? 'font-semibold text-sm text-carmel-950' : 'text-carmel-500'
+                    }
+                  >
                     {inscrito.nomeMae || 'Não informado'}
                   </span>
                 </div>
                 <div>
                   <span className="text-carmel-500 block">Estado civil</span>
-                  <span className={inscrito.estadoCivilMae ? 'font-medium text-carmel-900' : 'text-carmel-500'}>
+                  <span
+                    className={
+                      inscrito.estadoCivilMae ? 'font-medium text-carmel-900' : 'text-carmel-500'
+                    }
+                  >
                     {inscrito.estadoCivilMae || 'Não informado'}
                   </span>
                 </div>

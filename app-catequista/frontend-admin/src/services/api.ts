@@ -19,11 +19,16 @@ const LOCAL_CHAMADAS_KEY = 'catequiza_local_chamadas_v1';
 const LOCAL_AULAS_ENCERRADAS_KEY = 'catequiza_aulas_encerradas_v1';
 
 const BANNERS_SACRAMENTO: Record<Sacramento, string> = {
-  '1ª Eucaristia': 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=80',
-  Crisma: 'https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=900&q=80',
-  Batismo: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=80',
-  Perseverança: 'https://images.unsplash.com/photo-1504052434569-70ad5836ab65?auto=format&fit=crop&w=900&q=80',
-  Adultos: 'https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=900&q=80',
+  '1ª Eucaristia':
+    'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=80',
+  Crisma:
+    'https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=900&q=80',
+  Batismo:
+    'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=80',
+  Perseverança:
+    'https://images.unsplash.com/photo-1504052434569-70ad5836ab65?auto=format&fit=crop&w=900&q=80',
+  Adultos:
+    'https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=900&q=80',
 };
 
 const SEED_CHAMADAS_POR_PIN_CPF: Record<string, Record<string, boolean>> = {
@@ -133,6 +138,7 @@ function setLocalChamadaOverride(aulaId: number, matricula: number, presente: bo
     atual[`${aulaId}_${matricula}`] = presente;
     localStorage.setItem(LOCAL_CHAMADAS_KEY, JSON.stringify(atual));
   } catch {
+    return;
   }
 }
 
@@ -152,6 +158,7 @@ function addAulaEncerradaLocal(aulaId: number) {
       localStorage.setItem(LOCAL_AULAS_ENCERRADAS_KEY, JSON.stringify([...atual, aulaId]));
     }
   } catch {
+    return;
   }
 }
 
@@ -197,24 +204,22 @@ async function carregarChamadasCompletas(
 ): Promise<DadosDetalhamentoChamada[]> {
   const overrides = getLocalChamadasOverrides();
 
-  try {
-    const res = await apiClient.get<DadosDetalhamentoChamada[]>('/chamadas');
-    if (Array.isArray(res.data)) {
-      const lista = res.data.map((ch) => {
-        const key = `${ch.idAula}_${ch.matriculaCatequizando}`;
-        return key in overrides ? { ...ch, presente: overrides[key] } : ch;
-      });
-      Object.entries(overrides).forEach(([key, presente]) => {
-        const [idAulaStr, matStr] = key.split('_');
-        const idAula = Number(idAulaStr);
-        const mat = Number(matStr);
-        if (!lista.some((c) => c.idAula === idAula && c.matriculaCatequizando === mat)) {
-          lista.push({ idAula, matriculaCatequizando: mat, presente });
-        }
-      });
-      return lista;
-    }
-  } catch {
+  const res = await apiClient.get<DadosDetalhamentoChamada[]>('/chamadas').catch(() => null);
+
+  if (res && Array.isArray(res.data)) {
+    const lista = res.data.map((ch) => {
+      const key = `${ch.idAula}_${ch.matriculaCatequizando}`;
+      return key in overrides ? { ...ch, presente: overrides[key] } : ch;
+    });
+    Object.entries(overrides).forEach(([key, presente]) => {
+      const [idAulaStr, matStr] = key.split('_');
+      const idAula = Number(idAulaStr);
+      const mat = Number(matStr);
+      if (!lista.some((c) => c.idAula === idAula && c.matriculaCatequizando === mat)) {
+        lista.push({ idAula, matriculaCatequizando: mat, presente });
+      }
+    });
+    return lista;
   }
 
   const reconstruidas: DadosDetalhamentoChamada[] = [];
@@ -257,20 +262,19 @@ async function carregarChamadasCompletas(
 
 export const api = {
   async getTurmas(): Promise<Turma[]> {
-    const [turmasRes, matriculasRes, catequizandosRes, aulasRes, catequistas] =
-      await Promise.all([
-        apiClient.get<DadosDetalhamentoTurma[]>('/turmas'),
-        apiClient
-          .get<DadosDetalhamentoMatricula[]>('/matriculas')
-          .catch(() => ({ data: [] as DadosDetalhamentoMatricula[] })),
-        apiClient
-          .get<DadosDetalhamentoCatequizando[]>('/catequizandos')
-          .catch(() => ({ data: [] as DadosDetalhamentoCatequizando[] })),
-        apiClient
-          .get<DadosDetalhamentoAula[]>('/aulas')
-          .catch(() => ({ data: [] as DadosDetalhamentoAula[] })),
-        turmaService.listarCatequistas(),
-      ]);
+    const [turmasRes, matriculasRes, catequizandosRes, aulasRes, catequistas] = await Promise.all([
+      apiClient.get<DadosDetalhamentoTurma[]>('/turmas'),
+      apiClient
+        .get<DadosDetalhamentoMatricula[]>('/matriculas')
+        .catch(() => ({ data: [] as DadosDetalhamentoMatricula[] })),
+      apiClient
+        .get<DadosDetalhamentoCatequizando[]>('/catequizandos')
+        .catch(() => ({ data: [] as DadosDetalhamentoCatequizando[] })),
+      apiClient
+        .get<DadosDetalhamentoAula[]>('/aulas')
+        .catch(() => ({ data: [] as DadosDetalhamentoAula[] })),
+      turmaService.listarCatequistas(),
+    ]);
 
     const turmasData = turmasRes.data || [];
     const matriculasData = matriculasRes.data || [];
@@ -308,8 +312,8 @@ export const api = {
       });
 
       const presencasAulaAtiva = aulaAoVivo
-        ? aulaAoVivo.totalPresentes ??
-          chamadasData.filter((ch) => ch.idAula === aulaAoVivo.id && ch.presente).length
+        ? (aulaAoVivo.totalPresentes ??
+          chamadasData.filter((ch) => ch.idAula === aulaAoVivo.id && ch.presente).length)
         : 0;
 
       const aulasHistorico: AulaHistorico[] = aulasDaTurma
@@ -348,13 +352,14 @@ export const api = {
           const totalPresentes = aula.totalPresentes ?? presentesIds.size;
           const totalFaltas = aula.totalAusentes ?? alunosFaltantes.length;
           const totalMatriculados =
-            aula.totalMatriculados ?? Math.max(alunosMatriculados.length, totalPresentes + totalFaltas);
+            aula.totalMatriculados ??
+            Math.max(alunosMatriculados.length, totalPresentes + totalFaltas);
           const taxaPresenca =
             aula.taxaPresenca !== undefined
               ? Math.round(aula.taxaPresenca)
               : totalMatriculados > 0
-              ? Math.round((totalPresentes / totalMatriculados) * 100)
-              : 0;
+                ? Math.round((totalPresentes / totalMatriculados) * 100)
+                : 0;
 
           return {
             id: aula.id,
@@ -518,11 +523,7 @@ export const api = {
     };
   },
 
-  async togglePresenca(
-    aulaId: number,
-    matricula: number,
-    novoPresente: boolean
-  ): Promise<boolean> {
+  async togglePresenca(aulaId: number, matricula: number, novoPresente: boolean): Promise<boolean> {
     setLocalChamadaOverride(aulaId, matricula, novoPresente);
     await apiClient.post('/chamadas', {
       idAula: aulaId,

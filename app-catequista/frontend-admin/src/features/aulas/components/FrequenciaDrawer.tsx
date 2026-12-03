@@ -64,8 +64,14 @@ export const FrequenciaDrawer: React.FC<FrequenciaDrawerProps> = ({
   const [textoJustificativa, setTextoJustificativa] = useState('');
   const [pinCopiado, setPinCopiado] = useState(false);
 
+  const aulaId = aula?.id;
+  const aulaStatus = aula?.status;
+  const aulaPin = aula?.pin;
+  const aulaPresentes = aula?.totalPresentes;
+  const aulaAusentes = aula?.totalAusentes;
+
   useEffect(() => {
-    if (!aula) {
+    if (!aulaId) {
       setFrequencia(null);
       setErro(null);
       setBusca('');
@@ -82,7 +88,7 @@ export const FrequenciaDrawer: React.FC<FrequenciaDrawerProps> = ({
       setCarregando(true);
       setErro(null);
       try {
-        const dados = await aulaService.obterFrequencia(aula.id);
+        const dados = await aulaService.obterFrequencia(aulaId);
         if (!cancelado) {
           setFrequencia(dados);
         }
@@ -101,7 +107,7 @@ export const FrequenciaDrawer: React.FC<FrequenciaDrawerProps> = ({
     return () => {
       cancelado = true;
     };
-  }, [aula?.id, aula?.status, aula?.pin, aula?.totalPresentes, aula?.totalAusentes]);
+  }, [aulaId, aulaStatus, aulaPin, aulaPresentes, aulaAusentes]);
 
   useEffect(() => {
     if (!aula) return;
@@ -148,8 +154,8 @@ export const FrequenciaDrawer: React.FC<FrequenciaDrawerProps> = ({
     dadosResumo.taxaPresenca !== undefined
       ? Math.round(dadosResumo.taxaPresenca)
       : totalMatriculados > 0
-      ? Math.round((totalPresentes / totalMatriculados) * 100)
-      : 0;
+        ? Math.round((totalPresentes / totalMatriculados) * 100)
+        : 0;
 
   const sincronizarComPai = (atualizada: DadosFrequenciaAula) => {
     setFrequencia(atualizada);
@@ -215,7 +221,9 @@ export const FrequenciaDrawer: React.FC<FrequenciaDrawerProps> = ({
     if (linkResponsavel) {
       return {
         url: linkResponsavel,
-        rotulo: aluno.nomeResponsavel ? `WhatsApp (${aluno.nomeResponsavel})` : 'WhatsApp (Responsável)',
+        rotulo: aluno.nomeResponsavel
+          ? `WhatsApp (${aluno.nomeResponsavel})`
+          : 'WhatsApp (Responsável)',
         detalhe: aluno.telefoneResponsavel,
       };
     }
@@ -622,8 +630,8 @@ export const FrequenciaDrawer: React.FC<FrequenciaDrawerProps> = ({
                 {busca.trim()
                   ? 'Limpe o campo de busca para visualizar todos os presentes.'
                   : aoVivo
-                  ? 'À medida que os catequizandos informarem o PIN ou você confirmar manualmente, os nomes aparecerão aqui.'
-                  : 'Use a aba Faltas para registrar manualmente quem esteve presente.'}
+                    ? 'À medida que os catequizandos informarem o PIN ou você confirmar manualmente, os nomes aparecerão aqui.'
+                    : 'Use a aba Faltas para registrar manualmente quem esteve presente.'}
               </p>
             </div>
           ) : (

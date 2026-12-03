@@ -72,10 +72,8 @@ export const ExcluirEncontroModal: React.FC<ExcluirEncontroModalProps> = ({
 
         <p className="text-sm text-carmel-700 leading-relaxed">
           Esta ação removerá permanentemente o encontro{' '}
-          <strong className="text-carmel-950">
-            {aula.descricaoConteudo || `#${aula.id}`}
-          </strong>{' '}
-          e todos os registros de presença vinculados a ele.
+          <strong className="text-carmel-950">{aula.descricaoConteudo || `#${aula.id}`}</strong> e
+          todos os registros de presença vinculados a ele.
         </p>
 
         <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-carmel-200">

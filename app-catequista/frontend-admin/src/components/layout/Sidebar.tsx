@@ -68,7 +68,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           </button>
         </div>
 
-        <nav className="flex-1 px-3 py-5 space-y-1 overflow-y-auto" aria-label="Navegação principal">
+        <nav
+          className="flex-1 px-3 py-5 space-y-1 overflow-y-auto"
+          aria-label="Navegação principal"
+        >
           <div className="text-[11px] font-semibold uppercase tracking-wider text-gold-300/75 px-3 mb-2.5">
             Gestão Paroquial
           </div>

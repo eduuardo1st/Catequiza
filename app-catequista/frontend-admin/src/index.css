@@ -4,15 +4,15 @@
 
 @layer base {
   :root {
-    --color-parish-ground: #FAF6EE;
-    --color-parish-surface: #FFFFFF;
-    --color-parish-brown: #3B2112;
-    --color-parish-brown-action: #4A2916;
-    --color-parish-gold: #AF915D;
-    --color-parish-gold-text: #75592C;
-    --color-parish-ink: #26150B;
+    --color-parish-ground: #faf6ee;
+    --color-parish-surface: #ffffff;
+    --color-parish-brown: #3b2112;
+    --color-parish-brown-action: #4a2916;
+    --color-parish-gold: #af915d;
+    --color-parish-gold-text: #75592c;
+    --color-parish-ink: #26150b;
     --color-parish-ink-muted: #665040;
-    --color-parish-border: #E5DAC8;
+    --color-parish-border: #e5dac8;
   }
 
   html {
@@ -22,15 +22,18 @@
 
   body {
     @apply bg-carmel-50 text-carmel-950 font-sans;
-    caret-color: #75592C;
+    caret-color: #75592c;
   }
 
   ::selection {
-    background-color: #4A2916;
-    color: #FAF6EE;
+    background-color: #4a2916;
+    color: #faf6ee;
   }
 
-  input, select, textarea, button {
+  input,
+  select,
+  textarea,
+  button {
     @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500/60;
   }
 
@@ -39,14 +42,14 @@
     height: 8px;
   }
   ::-webkit-scrollbar-track {
-    background: #F3EBD9;
+    background: #f3ebd9;
   }
   ::-webkit-scrollbar-thumb {
-    background: #CBB9A6;
+    background: #cbb9a6;
     border-radius: 4px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #AF915D;
+    background: #af915d;
   }
 }
 

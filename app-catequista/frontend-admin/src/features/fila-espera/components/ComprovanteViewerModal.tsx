@@ -172,11 +172,7 @@ export const ComprovanteViewerModal: React.FC<ComprovanteViewerModalProps> = ({
                   Se o PDF não aparecer abaixo, clique aqui para abrir diretamente
                 </a>
               </div>
-              <iframe
-                src={url}
-                title={titulo}
-                className="w-full flex-1 bg-carmel-100"
-              />
+              <iframe src={url} title={titulo} className="w-full flex-1 bg-carmel-100" />
             </div>
           ) : erroImagem ? (
             <div className="bg-white border border-carmel-200 rounded-2xl p-8 max-w-md text-center space-y-4 shadow-modal">
@@ -188,7 +184,8 @@ export const ComprovanteViewerModal: React.FC<ComprovanteViewerModalProps> = ({
                   Não foi possível pré-visualizar a imagem
                 </h4>
                 <p className="text-xs text-carmel-600 leading-relaxed">
-                  O arquivo pode estar em formato PDF ou protegido por política externa. Você pode abri-lo diretamente em uma nova aba ou fazer o download.
+                  O arquivo pode estar em formato PDF ou protegido por política externa. Você pode
+                  abri-lo diretamente em uma nova aba ou fazer o download.
                 </p>
               </div>
               <div className="flex items-center justify-center gap-2.5 pt-2">

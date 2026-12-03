@@ -12,11 +12,7 @@ interface NovaTurmaModalProps {
   onSuccess: () => void;
 }
 
-export const NovaTurmaModal: React.FC<NovaTurmaModalProps> = ({
-  isOpen,
-  onClose,
-  onSuccess,
-}) => {
+export const NovaTurmaModal: React.FC<NovaTurmaModalProps> = ({ isOpen, onClose, onSuccess }) => {
   const anoAtual = new Date().getFullYear();
   const [nomeTurma, setNomeTurma] = useState('');
   const [anoLetivo, setAnoLetivo] = useState<number>(anoAtual);
@@ -32,9 +28,9 @@ export const NovaTurmaModal: React.FC<NovaTurmaModalProps> = ({
       setErro(null);
       turmaService.listarCatequistas().then((lista) => {
         setCatequistas(lista);
-        if (lista.length > 0 && !lista.some((c) => c.id === idCatequista)) {
-          setIdCatequista(lista[0].id);
-        }
+        setIdCatequista((atual) =>
+          lista.length > 0 && !lista.some((c) => c.id === atual) ? lista[0].id : atual
+        );
       });
     }
   }, [isOpen]);
@@ -102,7 +98,9 @@ export const NovaTurmaModal: React.FC<NovaTurmaModalProps> = ({
             </div>
             <div>
               <h2 className="text-xl text-carmel-950 font-heading">Nova Turma</h2>
-              <p className="text-xs text-carmel-600">Cadastre uma nova turma pastoral da paróquia</p>
+              <p className="text-xs text-carmel-600">
+                Cadastre uma nova turma pastoral da paróquia
+              </p>
             </div>
           </div>
           <button

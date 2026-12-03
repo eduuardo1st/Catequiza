@@ -164,21 +164,23 @@ export const CatequizandoDrawer: React.FC<CatequizandoDrawerProps> = ({
                     frequencia.totalFaltas >= (frequencia.limiteFaltas || 5)
                       ? 'bg-red-50 text-red-800 border-red-200'
                       : frequencia.totalFaltas >= 3
-                      ? 'bg-amber-50 text-amber-800 border-amber-200'
-                      : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        ? 'bg-amber-50 text-amber-800 border-amber-200'
+                        : 'bg-emerald-50 text-emerald-800 border-emerald-200'
                   }`}
                 >
                   {frequencia.totalFaltas >= (frequencia.limiteFaltas || 5)
                     ? 'Atenção Pastoral Necessária'
                     : frequencia.totalFaltas >= 3
-                    ? 'Em Alerta de Faltas'
-                    : 'Frequência Regular'}
+                      ? 'Em Alerta de Faltas'
+                      : 'Frequência Regular'}
                 </span>
               </div>
 
               <div className="grid grid-cols-3 gap-2.5 text-center tabular-nums">
                 <div className="bg-carmel-50 border border-carmel-200 p-3 rounded-xl">
-                  <div className="text-[10px] text-carmel-600 uppercase font-semibold">Presenças</div>
+                  <div className="text-[10px] text-carmel-600 uppercase font-semibold">
+                    Presenças
+                  </div>
                   <div className="font-sans font-bold text-xl text-emerald-700 mt-0.5">
                     {frequencia.totalPresencas}
                   </div>
@@ -325,20 +327,36 @@ export const CatequizandoDrawer: React.FC<CatequizandoDrawerProps> = ({
                 </div>
                 <div>
                   <span className="text-carmel-500 block">Nome completo</span>
-                  <span className={catequizando.nomePai ? 'font-semibold text-carmel-950 text-sm' : 'text-carmel-500'}>
+                  <span
+                    className={
+                      catequizando.nomePai
+                        ? 'font-semibold text-carmel-950 text-sm'
+                        : 'text-carmel-500'
+                    }
+                  >
                     {catequizando.nomePai || 'Não informado'}
                   </span>
                 </div>
                 <div>
                   <span className="text-carmel-500 block">Estado civil</span>
-                  <span className={catequizando.estadoCivilPai ? 'font-medium text-carmel-900' : 'text-carmel-500'}>
+                  <span
+                    className={
+                      catequizando.estadoCivilPai
+                        ? 'font-medium text-carmel-900'
+                        : 'text-carmel-500'
+                    }
+                  >
                     {catequizando.estadoCivilPai || 'Não informado'}
                   </span>
                 </div>
                 <div>
                   <span className="text-carmel-500 block">Telefone / WhatsApp</span>
                   <div className="mt-0.5 flex items-center gap-2 flex-wrap tabular-nums">
-                    <span className={catequizando.telefonePai ? 'font-medium text-carmel-900' : 'text-carmel-500'}>
+                    <span
+                      className={
+                        catequizando.telefonePai ? 'font-medium text-carmel-900' : 'text-carmel-500'
+                      }
+                    >
                       {catequizando.telefonePai || 'Não informado'}
                     </span>
                     {whatsappPai && (
@@ -362,20 +380,36 @@ export const CatequizandoDrawer: React.FC<CatequizandoDrawerProps> = ({
                 </div>
                 <div>
                   <span className="text-carmel-500 block">Nome completo</span>
-                  <span className={catequizando.nomeMae ? 'font-semibold text-carmel-950 text-sm' : 'text-carmel-500'}>
+                  <span
+                    className={
+                      catequizando.nomeMae
+                        ? 'font-semibold text-carmel-950 text-sm'
+                        : 'text-carmel-500'
+                    }
+                  >
                     {catequizando.nomeMae || 'Não informado'}
                   </span>
                 </div>
                 <div>
                   <span className="text-carmel-500 block">Estado civil</span>
-                  <span className={catequizando.estadoCivilMae ? 'font-medium text-carmel-900' : 'text-carmel-500'}>
+                  <span
+                    className={
+                      catequizando.estadoCivilMae
+                        ? 'font-medium text-carmel-900'
+                        : 'text-carmel-500'
+                    }
+                  >
                     {catequizando.estadoCivilMae || 'Não informado'}
                   </span>
                 </div>
                 <div>
                   <span className="text-carmel-500 block">Telefone / WhatsApp</span>
                   <div className="mt-0.5 flex items-center gap-2 flex-wrap tabular-nums">
-                    <span className={catequizando.telefoneMae ? 'font-medium text-carmel-900' : 'text-carmel-500'}>
+                    <span
+                      className={
+                        catequizando.telefoneMae ? 'font-medium text-carmel-900' : 'text-carmel-500'
+                      }
+                    >
                       {catequizando.telefoneMae || 'Não informado'}
                     </span>
                     {whatsappMae && (

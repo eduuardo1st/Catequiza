@@ -32,7 +32,9 @@ export const CatequizandoList: React.FC = () => {
   const [filtroSacramento, setFiltroSacramento] = useState<FiltroSacramento>('TODOS');
   const [erro, setErro] = useState<any>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
-  const [fichaSelecionada, setFichaSelecionada] = useState<DadosDetalhamentoCatequizando | null>(null);
+  const [fichaSelecionada, setFichaSelecionada] = useState<DadosDetalhamentoCatequizando | null>(
+    null
+  );
   const [paraExcluir, setParaExcluir] = useState<DadosDetalhamentoCatequizando | null>(null);
   const [excluindo, setExcluindo] = useState(false);
 
@@ -95,8 +97,8 @@ export const CatequizandoList: React.FC = () => {
     const total = catequizandos.length;
     const batizados = catequizandos.filter((c) => Boolean(c.batizado)).length;
     const comComunhao = catequizandos.filter((c) => Boolean(c.primeiraComunhao)).length;
-    const comComprovantes = catequizandos.filter(
-      (c) => Boolean(c.urlCertidaoBatismo || c.urlComprovanteComunhao)
+    const comComprovantes = catequizandos.filter((c) =>
+      Boolean(c.urlCertidaoBatismo || c.urlComprovanteComunhao)
     ).length;
     return { total, batizados, comComunhao, comComprovantes };
   }, [catequizandos]);
@@ -154,7 +156,9 @@ export const CatequizandoList: React.FC = () => {
               disabled={isLoading}
               className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-white hover:bg-carmel-100 text-carmel-800 text-xs font-semibold transition-colors border border-carmel-200 shadow-card disabled:opacity-50"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-gold-700' : ''}`} />
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-gold-700' : ''}`}
+              />
               <span>Atualizar</span>
             </button>
 
@@ -592,8 +596,8 @@ export const CatequizandoList: React.FC = () => {
         description={
           <p>
             Tem certeza que deseja excluir o cadastro de{' '}
-            <strong className="text-carmel-950">{paraExcluir?.nome}</strong>? Esta ação não pode
-            ser desfeita e será bloqueada caso existam presenças ou matrículas vinculadas.
+            <strong className="text-carmel-950">{paraExcluir?.nome}</strong>? Esta ação não pode ser
+            desfeita e será bloqueada caso existam presenças ou matrículas vinculadas.
           </p>
         }
         confirmLabel="Excluir Cadastro"

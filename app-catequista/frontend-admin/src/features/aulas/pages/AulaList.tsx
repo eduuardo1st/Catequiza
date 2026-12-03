@@ -11,6 +11,8 @@ import { EncerrarEncontroModal } from '../components/EncerrarEncontroModal';
 import { ExcluirEncontroModal } from '../components/ExcluirEncontroModal';
 import { ApiErrorAlert } from '../../../components/ApiErrorAlert';
 import {
+  calcularTaxaPresenca,
+  calcularTotalAusentes,
   formatarDataBR,
   formatarTempoRestante,
   isAulaAoVivo,
@@ -54,13 +56,12 @@ function enriquecerAula(
   const ativa = isAulaAoVivo(aula);
   const totalMatriculados = aula.totalMatriculados ?? 0;
   const totalPresentes = aula.totalPresentes ?? 0;
-  const totalAusentes = aula.totalAusentes ?? Math.max(0, totalMatriculados - totalPresentes);
+  const totalAusentes =
+    aula.totalAusentes ?? calcularTotalAusentes(totalMatriculados, totalPresentes);
   const taxaPresenca =
     aula.taxaPresenca !== undefined
       ? aula.taxaPresenca
-      : totalMatriculados > 0
-      ? Math.round((totalPresentes / totalMatriculados) * 1000) / 10
-      : 0;
+      : calcularTaxaPresenca(totalPresentes, totalMatriculados);
 
   return {
     ...aula,
@@ -346,8 +347,8 @@ export const AulaList: React.FC = () => {
               statusFiltro === 'AO_VIVO'
                 ? 'border-emerald-700 ring-1 ring-emerald-500/30 bg-emerald-50/30'
                 : kpis.aoVivoAgora > 0
-                ? 'border-emerald-300 bg-emerald-50/20 hover:border-emerald-500'
-                : 'border-carmel-200 hover:border-gold-400'
+                  ? 'border-emerald-300 bg-emerald-50/20 hover:border-emerald-500'
+                  : 'border-carmel-200 hover:border-gold-400'
             }`}
           >
             <div className="flex items-center justify-between text-emerald-800 text-[11px] font-semibold uppercase tracking-wider">
@@ -502,8 +503,8 @@ export const AulaList: React.FC = () => {
                       Nenhuma chamada ao vivo no momento
                     </h3>
                     <p className="text-sm text-carmel-600 max-w-md mx-auto">
-                      Inicie um novo encontro para gerar um PIN temporário e acompanhar as
-                      presenças em tempo real.
+                      Inicie um novo encontro para gerar um PIN temporário e acompanhar as presenças
+                      em tempo real.
                     </p>
                     <button
                       type="button"
@@ -654,9 +655,7 @@ export const AulaList: React.FC = () => {
               <section className="space-y-3">
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <div className="flex items-center gap-2">
-                    <h2 className="font-heading text-xl text-carmel-950">
-                      Histórico de Encontros
-                    </h2>
+                    <h2 className="font-heading text-xl text-carmel-950">Histórico de Encontros</h2>
                     <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-carmel-100 text-carmel-700 border border-carmel-200 tabular-nums">
                       {historicoEncerradas.length}
                     </span>

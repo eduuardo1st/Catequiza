@@ -85,11 +85,13 @@ export const TurmaPaginaView: React.FC<TurmaPaginaViewProps> = ({
     carregarAlunos();
   }, [carregarAlunos]);
 
+  const horarioExpiracaoAtiva = turma.aulaAtiva?.horarioExpiracao;
+
   useEffect(() => {
-    if (!turma.aulaAtiva?.horarioExpiracao) return;
+    if (!horarioExpiracaoAtiva) return;
 
     const atualizarRelogio = () => {
-      const expira = new Date(turma.aulaAtiva!.horarioExpiracao).getTime();
+      const expira = new Date(horarioExpiracaoAtiva).getTime();
       const diff = expira - Date.now();
 
       if (diff <= 0) {
@@ -109,7 +111,7 @@ export const TurmaPaginaView: React.FC<TurmaPaginaViewProps> = ({
     atualizarRelogio();
     const interval = setInterval(atualizarRelogio, 1000);
     return () => clearInterval(interval);
-  }, [turma.aulaAtiva?.horarioExpiracao]);
+  }, [horarioExpiracaoAtiva]);
 
   const handleIniciarAula = async () => {
     setActionLoading(true);
@@ -138,7 +140,10 @@ export const TurmaPaginaView: React.FC<TurmaPaginaViewProps> = ({
       setConfirmandoEncerrar(false);
       setProjetandoPin(false);
       await carregarAlunos();
-      exibirToast('success', 'Encontro encerrado. O PIN temporário foi invalidado permanentemente.');
+      exibirToast(
+        'success',
+        'Encontro encerrado. O PIN temporário foi invalidado permanentemente.'
+      );
     } catch {
       exibirToast('error', 'Não foi possível encerrar a chamada. Tente novamente.');
     } finally {
@@ -455,7 +460,8 @@ export const TurmaPaginaView: React.FC<TurmaPaginaViewProps> = ({
                     Tema: {turma.aulaAtiva.descricao || 'Encontro em andamento'}
                   </span>
                   <span className="font-semibold text-gold-200 tabular-nums">
-                    {totalPresentes} de {alunos.length} catequizandos presentes ({percentualPresenca}%)
+                    {totalPresentes} de {alunos.length} catequizandos presentes (
+                    {percentualPresenca}%)
                   </span>
                 </div>
               </div>
@@ -469,7 +475,8 @@ export const TurmaPaginaView: React.FC<TurmaPaginaViewProps> = ({
                 </div>
                 <p className="text-sm text-carmel-600 mb-6 max-w-2xl">
                   Ao iniciar o encontro, o sistema gera um PIN temporário exclusivo para registro de
-                  presença pelo Portal do Aluno. O código é apagado assim que o encontro for encerrado.
+                  presença pelo Portal do Aluno. O código é apagado assim que o encontro for
+                  encerrado.
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
@@ -584,8 +591,8 @@ export const TurmaPaginaView: React.FC<TurmaPaginaViewProps> = ({
                                 aluno.totalFaltas >= 5
                                   ? 'text-red-700'
                                   : aluno.totalFaltas >= 3
-                                  ? 'text-amber-700'
-                                  : 'text-emerald-700'
+                                    ? 'text-amber-700'
+                                    : 'text-emerald-700'
                               }
                             >
                               {aluno.totalFaltas}

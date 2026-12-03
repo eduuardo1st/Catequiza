@@ -179,8 +179,8 @@ export const ProjetarPinModal: React.FC<ProjetarPinModalProps> = ({
               Instruções para Catequizandos e Responsáveis:
             </p>
             <p className="text-carmel-200/85 text-xs leading-relaxed">
-              Abra o <strong className="text-gold-200">Portal do Aluno</strong> no celular, selecione
-              seu nome e digite o código PIN exibido acima para confirmar sua presença.
+              Abra o <strong className="text-gold-200">Portal do Aluno</strong> no celular,
+              selecione seu nome e digite o código PIN exibido acima para confirmar sua presença.
             </p>
           </div>
         </div>

@@ -1,6 +1,8 @@
 import { DadosDetalhamentoAula } from '../types/aula';
 
-export function isAulaAoVivo(aula: Pick<DadosDetalhamentoAula, 'status' | 'pin' | 'horarioExpiracao'>): boolean {
+export function isAulaAoVivo(
+  aula: Pick<DadosDetalhamentoAula, 'status' | 'pin' | 'horarioExpiracao'>
+): boolean {
   if (!aula.pin || !aula.pin.trim()) {
     return false;
   }
@@ -12,6 +14,18 @@ export function isAulaAoVivo(aula: Pick<DadosDetalhamentoAula, 'status' | 'pin' 
   }
   const expira = new Date(aula.horarioExpiracao).getTime();
   return !Number.isNaN(expira) && expira > Date.now();
+}
+
+export function calcularTotalAusentes(totalMatriculados: number, totalPresentes: number): number {
+  if (!Number.isFinite(totalMatriculados) || totalMatriculados <= 0) return 0;
+  const presentesValidos = Math.max(0, Math.min(totalMatriculados, totalPresentes || 0));
+  return Math.max(0, totalMatriculados - presentesValidos);
+}
+
+export function calcularTaxaPresenca(totalPresentes: number, totalMatriculados: number): number {
+  if (!Number.isFinite(totalMatriculados) || totalMatriculados <= 0) return 0;
+  const presentesValidos = Math.max(0, Math.min(totalMatriculados, totalPresentes || 0));
+  return Math.round((presentesValidos / totalMatriculados) * 1000) / 10;
 }
 
 export function formatarDataBR(isoDate?: string | null): string {
