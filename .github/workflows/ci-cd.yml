@@ -34,7 +34,7 @@ jobs:
 
       - name: Detectar alteracoes por caminho
         id: filter
-        uses: dorny/paths-filter@v3
+        uses: dorny/paths-filter@v4
         with:
           filters: |
             backend_admin:
