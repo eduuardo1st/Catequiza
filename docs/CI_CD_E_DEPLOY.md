@@ -53,13 +53,13 @@ flowchart TB
     BAlu --> Gate
     FA --> Gate
 
-    Sec --> DepBA["deploy-backend-admin (push dev)"]
+    Sec --> DepBA["deploy-backend-admin (Docker Hub :dev + Render Hook)"]
     BA --> DepBA
 
-    Sec --> DepFA["deploy-frontend-admin (push dev)"]
+    Sec --> DepFA["deploy-frontend-admin (Render Deploy Hook)"]
     FA --> DepFA
 
-    Sec --> DepBAlu["deploy-backend-aluno (push dev)"]
+    Sec --> DepBAlu["deploy-backend-aluno (Docker Hub :dev + Render Hook)"]
     BAlu --> DepBAlu
 ```
 
@@ -73,9 +73,9 @@ flowchart TB
 | `ci-backend-aluno` | `CI Backend Aluno` | `backend_aluno == 'true'` | Configura JDK 21 (Temurin) com cache Maven e executa `./mvnw -B test` (testes com H2 em modo PostgreSQL). |
 | `ci-frontend-admin` | `CI Frontend Admin` | `frontend_admin == 'true'` | Configura Node 20 com cache npm e executa `npm ci`, `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run test` (Vitest) e `npm run build` (Vite). |
 | `ci-gate` | `CI Gate` | `always()` | Verifica todos os jobs acima; falha se qualquer um terminar em `failure` ou `cancelled`, permitindo que jobs `skipped` por `paths-filter` não bloqueiem PRs em `dev`. |
-| `deploy-backend-admin` | `Deploy Backend Admin (dev)` | `push` em `dev` + `backend_admin == 'true'` + `ci-security` e `ci-backend-admin` em `success` | Envia `POST` via `curl -fsSL` para `RENDER_DEPLOY_HOOK_BACKEND_ADMIN`. |
-| `deploy-frontend-admin` | `Deploy Frontend Admin (dev)` | `push` em `dev` + `frontend_admin == 'true'` + `ci-security` e `ci-frontend-admin` em `success` | Envia `POST` via `curl -fsSL` para `RENDER_DEPLOY_HOOK_FRONTEND_ADMIN`. |
-| `deploy-backend-aluno` | `Deploy Backend Aluno (dev)` | `push` em `dev` + `backend_aluno == 'true'` + `ci-security` e `ci-backend-aluno` em `success` | Envia `POST` via `curl -fsSL` para `RENDER_DEPLOY_HOOK_BACKEND_ALUNO`. |
+| `deploy-backend-admin` | `Deploy Backend Admin (dev)` | `push` em `dev` + `backend_admin == 'true'` + `ci-security` e `ci-backend-admin` em `success` | Faz checkout, configura Docker Buildx, autentica no Docker Hub (`DOCKER_USERNAME` / `DOCKER_PASSWORD`), executa build & push de `<DOCKER_USERNAME>/catequiza-backend-admin:dev` com cache GitHub Actions (`type=gha`) a partir de `./app-catequista/backend-admin/Dockerfile` e, somente após sucesso, dispara o Render Deploy Hook (`RENDER_DEPLOY_HOOK_URL_BACKEND_ADMIN` ou `RENDER_DEPLOY_HOOK_BACKEND_ADMIN`). |
+| `deploy-frontend-admin` | `Deploy Frontend Admin (dev)` | `push` em `dev` + `frontend_admin == 'true'` + `ci-security` e `ci-frontend-admin` em `success` | Envia `POST` via `curl -fsSL` para o Render Deploy Hook de site estático/Git (`RENDER_DEPLOY_HOOK_FRONTEND_ADMIN` ou `RENDER_DEPLOY_HOOK_URL_FRONTEND_ADMIN`). |
+| `deploy-backend-aluno` | `Deploy Backend Aluno (dev)` | `push` em `dev` + `backend_aluno == 'true'` + `ci-security` e `ci-backend-aluno` em `success` | Faz checkout, configura Docker Buildx, autentica no Docker Hub (`DOCKER_USERNAME` / `DOCKER_PASSWORD`), executa build & push de `<DOCKER_USERNAME>/catequiza-backend-aluno:dev` com cache GitHub Actions (`type=gha`) a partir de `./app-catequizando/backend-aluno/Dockerfile` e, somente após sucesso, dispara o Render Deploy Hook (`RENDER_DEPLOY_HOOK_URL_BACKEND_ALUNO` ou `RENDER_DEPLOY_HOOK_BACKEND_ALUNO`). |
 
 > **Observação sobre `frontend-aluno`:** o protótipo estático `app-catequizando/frontend-aluno` (hospedado na Vercel) não faz parte da esteira de CD do Render atualmente.
 
@@ -136,11 +136,13 @@ Configure em **Settings → Secrets and variables → Actions → Repository sec
 
 | Secret | Obrigatório | Serviço Acionado | Descrição |
 | --- | --- | --- | --- |
-| `RENDER_DEPLOY_HOOK_BACKEND_ADMIN` | Sim (para CD automático) | `backend-admin` | URL de Deploy Hook gerada no Render (`https://api.render.com/deploy/<id-servico-admin>`) |
-| `RENDER_DEPLOY_HOOK_FRONTEND_ADMIN` | Sim (para CD automático) | `frontend-admin` | URL de Deploy Hook gerada no Render (`https://api.render.com/deploy/<id-servico-front>`) |
-| `RENDER_DEPLOY_HOOK_BACKEND_ALUNO` | Sim (para CD automático) | `backend-aluno` | URL de Deploy Hook gerada no Render (`https://api.render.com/deploy/<id-servico-aluno>`) |
+| `DOCKER_USERNAME` | Sim (para CD dos back-ends) | `backend-admin`, `backend-aluno` | Usuário/namespace do Docker Hub usado para publicar `<DOCKER_USERNAME>/catequiza-backend-admin:dev` e `<DOCKER_USERNAME>/catequiza-backend-aluno:dev` |
+| `DOCKER_PASSWORD` | Sim (para CD dos back-ends) | `backend-admin`, `backend-aluno` | Token de acesso ou senha do Docker Hub para `docker/login-action` |
+| `RENDER_DEPLOY_HOOK_URL_BACKEND_ADMIN` | Sim (para CD automático) | `backend-admin` | URL de Deploy Hook gerada no Render (`https://api.render.com/deploy/<id-servico-admin>`); aceita também o alias `RENDER_DEPLOY_HOOK_BACKEND_ADMIN` |
+| `RENDER_DEPLOY_HOOK_URL_BACKEND_ALUNO` | Sim (para CD automático) | `backend-aluno` | URL de Deploy Hook gerada no Render (`https://api.render.com/deploy/<id-servico-aluno>`); aceita também o alias `RENDER_DEPLOY_HOOK_BACKEND_ALUNO` |
+| `RENDER_DEPLOY_HOOK_FRONTEND_ADMIN` | Sim (para CD automático) | `frontend-admin` | URL de Deploy Hook do Static Site no Render (`https://api.render.com/deploy/<id-servico-front>`); aceita também o alias `RENDER_DEPLOY_HOOK_URL_FRONTEND_ADMIN` |
 
-> Se algum secret estiver ausente, o job de deploy correspondente registra um aviso (`::warning::`) e encerra sem quebrar o pipeline de CI.
+> Se algum secret de Deploy Hook estiver ausente, o passo de disparo registra um aviso (`::warning::`) e encerra sem quebrar o pipeline de CI. Nos back-ends, o Deploy Hook só é disparado (`if: success()`) após a conclusão do `docker build` e `docker push` no Docker Hub.
 
 ---
 

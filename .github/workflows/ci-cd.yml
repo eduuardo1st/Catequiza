@@ -211,13 +211,36 @@ jobs:
       needs.ci-backend-admin.result == 'success'
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout do repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login no Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Build e push da imagem Docker (Backend Admin)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./app-catequista/backend-admin
+          file: ./app-catequista/backend-admin/Dockerfile
+          push: true
+          tags: ${{ secrets.DOCKER_USERNAME }}/catequiza-backend-admin:dev
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
       - name: Acionar Render Deploy Hook (Backend Admin)
+        if: success()
         shell: bash
         env:
-          DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_BACKEND_ADMIN }}
+          DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL_BACKEND_ADMIN || secrets.RENDER_DEPLOY_HOOK_BACKEND_ADMIN }}
         run: |
           if [ -z "$DEPLOY_HOOK_URL" ]; then
-            echo "::warning::Secret RENDER_DEPLOY_HOOK_BACKEND_ADMIN nao configurado"
+            echo "::warning::Secret RENDER_DEPLOY_HOOK_URL_BACKEND_ADMIN nao configurado"
             exit 0
           fi
           curl -fsSL -X POST "$DEPLOY_HOOK_URL"
@@ -239,7 +262,7 @@ jobs:
       - name: Acionar Render Deploy Hook (Frontend Admin)
         shell: bash
         env:
-          DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_FRONTEND_ADMIN }}
+          DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_FRONTEND_ADMIN || secrets.RENDER_DEPLOY_HOOK_URL_FRONTEND_ADMIN }}
         run: |
           if [ -z "$DEPLOY_HOOK_URL" ]; then
             echo "::warning::Secret RENDER_DEPLOY_HOOK_FRONTEND_ADMIN nao configurado"
@@ -261,13 +284,36 @@ jobs:
       needs.ci-backend-aluno.result == 'success'
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout do repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login no Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Build e push da imagem Docker (Backend Aluno)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./app-catequizando/backend-aluno
+          file: ./app-catequizando/backend-aluno/Dockerfile
+          push: true
+          tags: ${{ secrets.DOCKER_USERNAME }}/catequiza-backend-aluno:dev
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
       - name: Acionar Render Deploy Hook (Backend Aluno)
+        if: success()
         shell: bash
         env:
-          DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_BACKEND_ALUNO }}
+          DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL_BACKEND_ALUNO || secrets.RENDER_DEPLOY_HOOK_BACKEND_ALUNO }}
         run: |
           if [ -z "$DEPLOY_HOOK_URL" ]; then
-            echo "::warning::Secret RENDER_DEPLOY_HOOK_BACKEND_ALUNO nao configurado"
+            echo "::warning::Secret RENDER_DEPLOY_HOOK_URL_BACKEND_ALUNO nao configurado"
             exit 0
           fi
           curl -fsSL -X POST "$DEPLOY_HOOK_URL"

@@ -63,7 +63,7 @@ Para aprofundar decisões arquiteturais, estrutura de pastas e padrão de entida
 | **Qualidade Front-end** | ESLint 10 (flat config), Prettier 3, Vitest 3.2, TypeScript `tsc --noEmit` |
 | **Protótipo Front-end Aluno** | HTML5, CSS3 e JavaScript estático (Nginx Alpine no container local / Vercel em nuvem) |
 | **Integração Externa** | Tally.so Webhooks (`HMAC-SHA256` em `Tally-Signature`) |
-| **CI/CD e Segurança** | GitHub Actions (`ci-cd.yml`, `validate-pr-source.yml`), Gitleaks CLI + `.gitleaksignore`, Dependabot, Render Deploy Hooks |
+| **CI/CD e Segurança** | GitHub Actions (`ci-cd.yml`, `validate-pr-source.yml`), Docker Hub (`:dev`), Gitleaks CLI + `.gitleaksignore`, Dependabot, Render Deploy Hooks |
 
 ---
 
