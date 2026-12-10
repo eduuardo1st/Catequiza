@@ -224,7 +224,7 @@ jobs:
           password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Build e push da imagem Docker (Backend Admin)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./app-catequista/backend-admin
           file: ./app-catequista/backend-admin/Dockerfile
@@ -297,7 +297,7 @@ jobs:
           password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Build e push da imagem Docker (Backend Aluno)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./app-catequizando/backend-aluno
           file: ./app-catequizando/backend-aluno/Dockerfile
