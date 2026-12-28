@@ -16,16 +16,19 @@ O sistema expõe duas APIs REST Spring Boot independentes, ambas com documentaç
   ```http
   Authorization: Bearer <token-jwt>
   ```
-- **Nota técnica sobre o estado atual de `SecurityConfig`:** o `SecurityFilter` valida o cabeçalho `Authorization: Bearer` e autentica o contexto do Spring Security, enquanto as rotas administrativas ainda estão configuradas com `.anyRequest().permitAll()` no ambiente atual de integração (`dev`). Na tabela abaixo, a coluna **Autenticação** indica o modelo previsto/utilizado pelo painel administrativo (`JWT Bearer (painel)`), distinguindo-o dos endpoints intencionalmente públicos (`Pública` e `HMAC-SHA256`).
+- **Nota técnica sobre o estado atual de `SecurityConfig`:** o `SecurityFilter` valida o cabeçalho `Authorization: Bearer` e autentica o contexto do Spring Security. O endpoint de proxy `/comprovantes/**` exige autenticação JWT obrigatória (`.authenticated()`, retornando `401 Unauthorized` sem token válido), enquanto as demais rotas administrativas permanecem com `.anyRequest().permitAll()` no ambiente atual de integração (`dev`). Na tabela abaixo, `JWT Bearer (obrigatório)` indica proteção estrita no Spring Security e `JWT Bearer (painel)` indica o modelo utilizado pelo painel administrativo.
 
 ### Padrão de Respostas de Erro (`TratadorDeErros`)
 
 | Status HTTP | Situação | Estrutura JSON |
 | --- | --- | --- |
-| `400 Bad Request` | Erro de validação de campos (`@Valid`) ou regra de negócio (`RuntimeException` / `IllegalArgumentException`) | `{"erro": "...", "message": "..."}` (com lista `campos` em falhas de `@Valid` no `backend-admin`) |
-| `401 Unauthorized` | Assinatura `Tally-Signature` inválida ou ausente em `POST /webhooks/tally` (quando `TALLY_WEBHOOK_SECRET` configurado) | `{"erro": "Assinatura Tally-Signature inválida ou ausente."}` |
-| `404 Not Found` | Recurso não encontrado (`EntityNotFoundException`) | `{"erro": "...", "message": "..."}` |
+| `400 Bad Request` | Erro de validação de campos (`@Valid`), regra de negócio (`RuntimeException` / `IllegalArgumentException`) ou URL/host rejeitado pelo filtro anti-SSRF em `/comprovantes/visualizar` | `{"erro": "...", "message": "..."}` (com lista `campos` em falhas de `@Valid` no `backend-admin`) |
+| `401 Unauthorized` | Token JWT ausente/inválido em `/comprovantes/**`, ou assinatura `Tally-Signature` inválida/ausente em `POST /webhooks/tally` (quando `TALLY_WEBHOOK_SECRET` configurado) | `{"erro": "..."}` ou corpo vazio (Spring Security) |
+| `404 Not Found` | Recurso não encontrado (`EntityNotFoundException`) ou comprovante inexistente no armazenamento externo | `{"erro": "...", "message": "..."}` |
 | `409 Conflict` | Violação de integridade ou unicidade no banco (ex.: CPF duplicado) no `backend-admin` | `{"erro": "Conflito de integridade de dados", "message": "..."}` |
+| `413 Payload Too Large` | Comprovante remoto excede o limite máximo de `10 MB` em `GET /comprovantes/visualizar` | `{"erro": "...", "message": "..."}` |
+| `415 Unsupported Media Type` | Tipo de arquivo remoto não permitido (ex.: HTML ou SVG) em `GET /comprovantes/visualizar` | `{"erro": "...", "message": "..."}` |
+| `502 Bad Gateway` | Falha de comunicação, timeout ou erro remoto do armazenamento externo em `GET /comprovantes/visualizar` | `{"erro": "...", "message": "..."}` |
 | `503 Service Unavailable` | Banco de dados iniciando/temporariamente indisponível (`TransientDataAccessException`, `DataAccessResourceFailureException`, `CannotGetJdbcConnectionException`, `CannotCreateTransactionException` ou causa raiz `SQLTransientConnectionException`) em qualquer rota de ambos os back-ends, ou falha em `GET /health` | `{"erro": "Banco de dados temporariamente indisponível", "message": "O banco de dados está iniciando após um período de inatividade. Aguarde alguns segundos e tente novamente."}` (ou `{"status": "DOWN", "database": {...}}` em `GET /health`) |
 
 ---
@@ -41,6 +44,7 @@ O sistema expõe duas APIs REST Spring Boot independentes, ambas com documentaç
 | `GET` | `/health` | Pública | Verifica disponibilidade da API executando `SELECT 1` no PostgreSQL; usado para warm-up sob demanda na tela de Login (`frontend-admin`) e diagnóstico manual. | `200`, `503` |
 | `POST` | `/login` | Pública | Autentica catequista (`email`, `senha` com BCrypt) e emite `{ "token": "<jwt>" }`. | `200`, `400`, `403`, `503` |
 | `POST` | `/webhooks/tally` | `HMAC-SHA256` (`Tally-Signature`) | Recebe submissão de pré-matrícula do Tally.so com validação em tempo constante, retry transitório (até 3 tentativas) e idempotência por `tally_response_id`. Cria registro `PENDENTE` em `fila_espera`, retorna `already_processed` ou `503` em indisponibilidade persistente do banco. | `200`, `400`, `401`, `503` |
+| `GET` | `/comprovantes/visualizar?url=...` | JWT Bearer (obrigatório) | Proxy seguro para visualização embutida de comprovantes (PDF e imagens) hospedados em domínios confiáveis (`storage.tally.so`, subdomínios `*.tally.so`, `www.w3.org` e `images.unsplash.com`), contornando bloqueio `X-Frame-Options`. Aplica proteção anti-SSRF (somente HTTPS, allowlist estrita, bloqueio de IPs privados/reservados via DNS e validação de redirecionamentos), limite de `10 MB`, validação/normalização de `Content-Type` (`application/octet-stream` → `application/pdf` para `.pdf`), `Content-Disposition: inline`, `X-Content-Type-Options: nosniff` e `Cache-Control: private, max-age=300`. | `200`, `400`, `401`, `404`, `413`, `415`, `502` |
 
 ### Pré-Matrícula e Fila de Espera (`/fila-espera`)
 

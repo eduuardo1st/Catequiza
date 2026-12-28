@@ -1,5 +1,6 @@
 package com.catequiza.admin.config;
 
+import com.catequiza.admin.services.ComprovanteProxyException;
 import jakarta.persistence.EntityNotFoundException;
 import java.sql.SQLRecoverableException;
 import java.sql.SQLTransientConnectionException;
@@ -51,6 +52,13 @@ public class TratadorDeErros {
                         "erro", "Conflito de integridade de dados",
                         "message", "Operação violou uma restrição de unicidade ou vínculo no banco de dados (ex: CPF ou registro já existente)."
                 ));
+    }
+
+    @ExceptionHandler(ComprovanteProxyException.class)
+    public ResponseEntity<Map<String, String>> tratarErroProxyComprovante(ComprovanteProxyException ex) {
+        String msg = ex.getMessage() != null ? ex.getMessage() : "Não foi possível visualizar o comprovante.";
+        return ResponseEntity.status(ex.getStatus())
+                .body(Map.of("erro", msg, "message", msg));
     }
 
     @ExceptionHandler({
