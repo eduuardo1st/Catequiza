@@ -113,7 +113,7 @@ erDiagram
 
 ---
 
-## Histórico Cronológico das Migrations Flyway (`V1` a `V6`)
+## Histórico Cronológico das Migrations Flyway (`V1` a `V7`)
 
 Todas as migrations residem em [`app-catequista/backend-admin/src/main/resources/db/migration/`](../app-catequista/backend-admin/src/main/resources/db/migration/):
 
@@ -125,6 +125,7 @@ Todas as migrations residem em [`app-catequista/backend-admin/src/main/resources
 | **V4** | [`V4__ajustes_cascata_e_integridade.sql`](../app-catequista/backend-admin/src/main/resources/db/migration/V4__ajustes_cascata_e_integridade.sql) | Recria as FKs de `matricula_turma`, `aula`, `chamada` e `fila_espera` com `ON DELETE CASCADE` para integridade na remoção de turmas, aulas ou catequizandos; insere histórico complementar de aulas e chamadas com guarda idempotente (`WHERE NOT EXISTS` e `ON CONFLICT DO NOTHING`). |
 | **V5** | [`V5__pre_matricula_tally_e_fila_espera.sql`](../app-catequista/backend-admin/src/main/resources/db/migration/V5__pre_matricula_tally_e_fila_espera.sql) | Adapta `catequizando` e `fila_espera` para a pré-matrícula do Tally.so: torna `catequizando.cpf` opcional (`DROP NOT NULL`), amplia `telefone` para `VARCHAR(30)`, adiciona 13 colunas de dossiê (nascimento, CEP, endereço, filiação pai/mãe e comprovantes sacramentais) em `catequizando`; torna `catequizando_matricula` e `sacramento_desejado` opcionais em `fila_espera`, adiciona 21 colunas (incluindo `tally_response_id`, `data_envio_tally`, `observacoes_internas`, `criado_em` e `turma_alocada_id`), cria `uq_fila_espera_tally_response_id`, FK `fk_fila_turma_alocada` (`ON DELETE SET NULL`), preenche registros legados e adiciona `idx_fila_espera_status` e `idx_fila_espera_criado_em`. |
 | **V6** | [`V6__ciclo_vida_pin_e_frequencia_aula.sql`](../app-catequista/backend-admin/src/main/resources/db/migration/V6__ciclo_vida_pin_e_frequencia_aula.sql) | Implementa o ciclo de vida efêmero do PIN e detalhamento de frequência: garante `aula.pin` nullable, adiciona `aula.status` (`DEFAULT 'ENCERRADA'`) e `aula.encerrado_em`, encerra aulas expiradas limpando o PIN, substitui unicidade global por índice único parcial `uq_aula_pin_ativo`, cria `idx_aula_status` e `idx_aula_turma_data`; adiciona `status_presenca` (`NOT NULL DEFAULT 'PRESENTE'`), `registrado_em` e `observacao` na tabela `chamada`. |
+| **V7** | [`V7__popular_dados_completos_teste.sql`](../app-catequista/backend-admin/src/main/resources/db/migration/V7__popular_dados_completos_teste.sql) | Enriquecimento idempotente e carga completa de dados de teste em todas as 7 tabelas e todos os atributos pós-`V6`: +4 catequistas, +6 turmas, enriquecimento dos 20 catequizandos anteriores e +30 novos (com e sem CPF, filiação, endereço e comprovantes imagem/PDF), +45 matrículas (`ATIVA`, `CONCLUIDA`, `TRANCADA`, `TRANSFERIDA`), +28 encontros encerrados (`pin = NULL`) e +2 encontros `AO_VIVO` (`EUC206`, `CRM206`), chamadas (`PRESENTE`, `AUSENTE`, `JUSTIFICADA` com observações) e +22 pré-matrículas simuladas do Tally.so (`PENDENTE`, `ALOCADO`, `REJEITADO`). |
 
 ---
 
@@ -175,8 +176,8 @@ CREATE UNIQUE INDEX uq_aula_pin_ativo ON aula (pin) WHERE pin IS NOT NULL;
 
 ## Política de Criação de Novas Migrations (Flyway)
 
-1. **Imutabilidade absoluta:** **nunca edite, renomeie ou remova** uma migration já aplicada (`V1` a `V6`). Alterar arquivos antigos invalida o checksum do `flyway_schema_history` e impede a inicialização do `backend-admin`.
-2. **Apenas migrations incrementais:** toda mudança de schema deve ser criada em um novo arquivo sequencial em `app-catequista/backend-admin/src/main/resources/db/migration/` seguindo o padrão `V<numero>__<descricao_em_snake_case>.sql` (próxima disponível: `V7__...sql`).
+1. **Imutabilidade absoluta:** **nunca edite, renomeie ou remova** uma migration já aplicada (`V1` a `V7`). Alterar arquivos antigos invalida o checksum do `flyway_schema_history` e impede a inicialização do `backend-admin`.
+2. **Apenas migrations incrementais:** toda mudança de schema deve ser criada em um novo arquivo sequencial em `app-catequista/backend-admin/src/main/resources/db/migration/` seguindo o padrão `V<numero>__<descricao_em_snake_case>.sql` (próxima disponível: `V8__...sql`).
 3. **Origem única:** apenas o `backend-admin` executa o Flyway (`spring.flyway.enabled=true`). Nunca habilite Flyway no `backend-aluno`.
 4. **Compatibilidade com o `backend-aluno`:** antes de abrir PR com nova migration, verifique se as entidades espelhadas em `app-catequizando/backend-aluno/src/main/java/com/catequiza/aluno/domain/` continuam compatíveis com `spring.jpa.hibernate.ddl-auto=validate` e execute `./mvnw -B test` em ambos os back-ends.
 5. **Idempotência em DDL/DML:** prefira cláusulas defensivas (`ADD COLUMN IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `DROP CONSTRAINT IF EXISTS`) quando aplicável, garantindo robustez em bancos já populados.
